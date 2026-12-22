@@ -706,17 +706,159 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 #interestPips i.on{background:#ecc76d;box-shadow:0 0 5px #ecc76d77}
 @media(max-width:650px){.shophead .shop-money{padding:2px 5px;gap:4px}.interest-meter{gap:2px;min-width:16px;padding-left:0}.interest-meter b{font-size:9px}#interestPips{gap:1px}#interestPips i{width:3px;height:4px}.drag-preview{padding:5px 7px}}
 
+
+/* RKBO Night Park — an original, stadium-first match presentation. */
+:root{--park-ink:#0a1719;--park-edge:#66837b45;--park-mint:#bce5d2;--park-amber:#f0cd8a}
+html,body{min-height:100%;background:#0a1316}
+body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14 100%);color:#ecf3eb}
+.app{width:100%;max-width:none;padding:0 clamp(6px,1vw,18px) 8px}
+.top{border:0;margin:0 0 5px}
+.mark{clip-path:none;border:0;border-radius:50%;background:transparent;box-shadow:none;overflow:hidden}
+.mark img{width:100%;height:100%;object-fit:contain}
+.wordmark{letter-spacing:-.045em;color:#e7f2e9}
+.wordmark small{color:#8fb1a0}
+.stagebar{background:linear-gradient(120deg,#223c37,#10252b);border:1px solid #5e8a7761;border-radius:10px;box-shadow:0 3px 18px #0006}
+.stage-block .stage-id{color:#ecf7e9;font-weight:900}
+.round-step{background:#091b20;border-bottom-color:#4e706a}
+.round-step.current{background:#51674650;border-color:#d2d99a;color:#edfac6}
+.phase-clock-readout{color:#d8f4d1}
+.phase-progress i{background:#b6e1bf}
+.layout{gap:clamp(6px,.7vw,13px);align-items:start}
+.side{gap:7px;scrollbar-color:#55756e #101d20}
+.side>.panel{background:linear-gradient(135deg,#132729de,#0b1a20e8);border:1px solid #6f9f8b29;border-radius:9px;box-shadow:0 8px 24px #0003}
+.side .panelhead{background:#142822a3;border-bottom:1px solid #7fa58d22;font-weight:850;color:#e4efe6;padding:10px 9px}
+.side .sbody{padding:5px 7px}
+.trait.on{background:linear-gradient(90deg,#36645199,#213c3a44)}
+.rankrow{border-bottom:1px solid #82a49922;min-height:39px}
+.rankrow.me{background:linear-gradient(90deg,#c6b37a33,#3d7c6333);box-shadow:inset 3px 0 #e2c98d}
+.arena-wrap{background:transparent;border:0;border-radius:12px;box-shadow:none;position:relative;isolation:isolate}
+.arena-top,.arena-bottom{background:linear-gradient(90deg,#101e22f5,#20312ce8,#101e22f5);border:1px solid #729d8533;min-height:29px;padding:7px 12px;border-radius:7px;color:#b9d4c3;font-size:11px}
+.arena-top{margin-bottom:3px}
+.arena-bottom{margin-top:3px}
+.arena{background:#132c21;isolation:isolate;border:1px solid #47675250;border-radius:12px;box-shadow:0 14px 35px #0005;overflow:hidden}
+.arena .field{inset:0;background-image:linear-gradient(180deg,#040d1012,transparent 30%,#061a1212),url('arena/ballpark.webp');background-size:100% 100%;background-position:center;background-repeat:no-repeat;box-shadow:inset 0 0 50px #06151266}
+.arena .field:before,.arena .field:after,.stadium-trim,.pitch-center,.field-base{display:none}
+.field .park-logo{position:absolute;left:50%;top:51%;height:30%;max-height:220px;max-width:29%;width:auto;aspect-ratio:1;object-fit:contain;transform:translate(-50%,-50%) scaleX(1.12);opacity:.55;filter:grayscale(1) sepia(.32) brightness(.94);mix-blend-mode:screen;pointer-events:none;user-select:none}
+.grid .hex-cell:before{inset:1.25px;background:#d6e0b63a;transition:opacity .25s,background .12s}
+.grid .hex-cell:after{inset:2px;background:#d2e7a80a;transition:opacity .25s,background .12s}
+.grid .hex-cell.enemy:before{background:#dfd4ac4b}
+.grid .hex-cell.enemy:after{background:#313e1d2a}
+.grid .hex-cell.own:before{background:#d5edb76e}
+.grid .hex-cell.own:after{background:#acd18c13}
+.grid .hex-cell.own:hover:after,.grid .hex-cell.own.dropok:after{background:#85d9ad59}
+.grid .hex-cell.in-range:after,.grid .hex-cell.enemy.in-range:after{background:#95e9ca61}
+.grid .hex-cell.own.selected:after,.grid .hex-cell.range-origin:after{background:#d0ba676d!important}
+.arena.battle .grid .hex-cell:before,.arena.battle .grid .hex-cell:after{opacity:0}
+.grid .token,.bench-slot .token{box-shadow:0 3px 8px #0009,0 0 0 1px #09191588}
+.grid .token .tlabel{background:#0a1818e8;color:#f7f8e9;font-size:clamp(8px,.8vw,13px);font-weight:900}
+.grid .token .star{color:#ffe1a2;text-shadow:0 1px 3px #000;font-size:clamp(9px,.85vw,13px)}
+.command-deck{border:1px solid #607b6466;border-radius:11px;background:linear-gradient(180deg,#263d2ef9,#101e22 38%,#101d24);box-shadow:0 10px 35px #0007;overflow:hidden}
+.bench{background:linear-gradient(180deg,#314535a8,#212b27e0);padding:6px 9px 7px;border:0;border-bottom:1px solid #6b96784d}
+.bench-head{margin-bottom:4px}
+.bench-slot{background:linear-gradient(145deg,#43544599,#172a2488);border:1px solid #a1b39755;border-bottom:2px solid #718d7070;border-radius:5px;height:clamp(39px,5.2vh,65px)}
+.bench-slot .token{width:clamp(26px,4.4vh,51px)}
+.bench-slot .slotnum{color:#c8d8bb6e}
+.shop-panel{padding:6px 9px 9px}
+.shophead{margin-bottom:6px}
+.shophead .shop-money{height:clamp(32px,4.5vh,47px);min-width:95px;border-radius:9px;border:1px solid #b7a56b9c;background:linear-gradient(145deg,#584b2d,#28352b);box-shadow:0 4px 13px #0009}
+.shophead .shop-money .goldnum{font-size:clamp(26px,3.5vh,39px);color:#ffe1a1}
+.shophead .shop-money .coin{width:23px;height:23px}
+.interest-meter b{font-size:12px}
+#interestPips i{width:5px;height:6px}
+.income{font-size:clamp(10px,.75vw,13px);color:#b6d5bc}
+.shop-grid{gap:clamp(4px,.45vw,9px)}
+.shop-deck{gap:clamp(5px,.65vw,12px)}
+.shop-controls{background:#0c1a20;border:1px solid #527a693e;border-radius:7px;padding:6px;justify-content:space-between;gap:5px}
+.shop-controls .xpwrap{padding:2px 4px 5px}
+.shop-controls #xpBtn{background:linear-gradient(135deg,#2b554f,#173330);border-color:#5a9582;color:#d0f5da}
+.shop-controls .btn.gold{background:linear-gradient(135deg,#5d4d32,#352e23);border-color:#a08753}
+.shop-grid .offer,.shop-grid .offer.bought{min-height:clamp(98px,13.3vh,155px);border-radius:7px;border:1px solid var(--cost,#4b635d);border-bottom:4px solid var(--cost,#4b635d);box-shadow:0 3px 8px #0007}
+.shop-grid .offer-middle{min-height:clamp(70px,9.9vh,118px);background:radial-gradient(ellipse at 75% 40%,color-mix(in srgb,var(--cost) 29%,#2e4f43),#0b1b22 90%)}
+.shop-grid .offer-middle::after{background:linear-gradient(90deg,#0a1720 0%,#0b1c22e6 27%,#10262569 49%,transparent 80%)}
+.shop-grid .offer-middle>.offer-portrait{width:68%}
+.shop-grid .offer-footer{min-height:clamp(27px,3.1vh,35px);background:color-mix(in srgb,var(--cost) 16%,#142529)}
+.shop-grid .offer-name,.offer-price{font-size:clamp(12px,.95vw,17px)}
+.shop-grid .offer-traits{gap:5px;left:7px}
+.offer-trait-label{font-size:clamp(10px,.76vw,13px)}
+.offer-trait-icon{width:clamp(15px,1.1vw,22px);height:clamp(13px,1.05vw,19px);font-size:clamp(7px,.5vw,9px)}
+.shop-grid .offer-info{width:21px;height:21px;font-size:13px}
+.shop-grid .offer:disabled:not(.bought){filter:saturate(.45) brightness(.72)}
+@media(min-width:851px){
+ .top{height:clamp(50px,5.4vh,63px);grid-template-columns:minmax(160px,1fr) minmax(310px,1.5fr) minmax(205px,1fr);gap:8px}
+ .stagebar{grid-column:2;grid-row:1;padding:4px 7px;grid-template-columns:auto minmax(55px,1fr) 85px;gap:5px}
+ .topmeta{grid-column:3;grid-row:1;flex-wrap:nowrap}
+ .layout{grid-template-columns:clamp(112px,10.1vw,192px) minmax(0,1fr) clamp(126px,11.6vw,212px)}
+ .center{height:calc(100dvh - clamp(50px,5.4vh,63px) - 14px);max-height:none;min-height:440px;gap:6px}
+ .side{max-height:calc(100dvh - clamp(50px,5.4vh,63px) - 14px)}
+ .arena{min-height:205px}
+ .shop-deck{grid-template-columns:clamp(93px,9vw,154px) minmax(0,1fr)}
+ .shop-controls>.btn{min-height:clamp(32px,4.5vh,47px);font-size:clamp(10px,.89vw,15px)}
+ .shop-controls #levelText{font-size:clamp(13px,1.1vw,19px)}
+ .shop-controls #xpText{font-size:clamp(10px,.8vw,14px)}
+ .side .panelhead{min-height:36px;font-size:clamp(11px,.85vw,15px)}
+ .rankrow{min-height:clamp(32px,4.15vh,47px)}
+}
+@media(min-width:851px) and (max-height:700px){
+ .top{height:46px}
+ .center{height:calc(100dvh - 57px);min-height:397px}
+ .side{max-height:calc(100dvh - 57px)}
+ .arena-top,.arena-bottom{min-height:23px;padding:4px 9px}
+ .arena{min-height:165px}
+ .bench{padding:3px 7px 5px}
+ .bench-slot{height:31px}
+ .bench-slot .token{width:24px}
+ .shop-panel{padding:4px 7px 6px}
+ .shophead{margin-bottom:4px}
+ .shophead .shop-money{height:27px;min-width:75px}
+ .shophead .shop-money .goldnum{font-size:23px}
+ .shophead .shop-money .coin{width:16px;height:16px}
+ .interest-meter b{font-size:10px}
+ #interestPips i{height:4px;width:4px}
+ .shop-grid .offer,.shop-grid .offer.bought{min-height:82px}
+ .shop-grid .offer-middle{min-height:57px}
+ .shop-grid .offer-footer{min-height:23px;padding:3px 4px}
+ .shop-grid .offer-traits{gap:3px;left:5px}
+ .offer-trait-label{font-size:9px}
+ .shop-controls>.btn{min-height:24px;padding:3px;font-size:10px}
+ .shop-controls{padding:3px;gap:3px}
+ .shop-controls .xpwrap{padding:0 2px 2px}
+}
+@media(max-width:850px){
+ .arena{aspect-ratio:1.36;min-height:225px}
+ .center{gap:6px}
+ .field .park-logo{height:30%;opacity:.59}
+ .shop-grid .offer-info{width:16px;height:16px;font-size:10px}
+}
+@media(max-width:650px){
+ .app{padding-inline:5px}
+ .arena{aspect-ratio:1.29;min-height:245px}
+ .bench{padding:4px 6px 6px}
+ .bench-slot{height:40px}
+ .shop-panel{padding:5px 6px 6px}
+ .shop-grid .offer,.shop-grid .offer.bought{min-height:96px}
+ .shop-grid .offer-middle{min-height:68px}
+ .shop-grid .offer-footer{min-height:24px}
+ .shop-grid .offer-name,.offer-price{font-size:11px}
+ .shop-grid .offer-traits{left:3px;gap:3px}
+ .offer-trait-label{font-size:9px}
+ .shophead .shop-money{height:31px;min-width:65px}
+ .shophead .shop-money .goldnum{font-size:23px}
+ .shophead .shop-money .coin{width:17px;height:17px}
+ .interest-meter b{font-size:9px}
+ #interestPips i{width:3px;height:4px}
+}
+
 </style></head>
 <body><div class="app">
-<header class="top"><div class="brand"><div class="mark">R</div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
+<header class="top"><div class="brand"><div class="mark"><img src="../assets/rkbo-archive-logo.webp" alt="RKBO"></div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
 <section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 1-2</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
 <div class="topmeta"><span class="pill season" id="poolBadge">60차 · 선수 풀 로딩</span><div class="speed" id="speedButtons" aria-label="전투 속도"><button data-speed="1">×1</button><button class="on" data-speed="2">×2</button><button data-speed="4">×4</button></div><button class="btn small flat" id="soundBtn" title="효과음 켜기/끄기">소리 켬</button><button class="btn small flat" id="helpBtn">조작법</button><button class="btn small flat" id="restartBtn">새 게임</button></div></header>
 <main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">팀 시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>끌어서 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
 <div class="center">
-<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="countdown" id="boardWatermark" aria-hidden="true"></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="ownCount">MY TEAM</span><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
+<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="../assets/rkbo-archive-logo.webp" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="countdown" id="boardWatermark" aria-hidden="true"></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="ownCount">MY TEAM</span><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
 <div class="command-deck"><section class="panel bench"><div class="bench-head"><span><b>벤치</b> <span id="benchCount"></span><span id="benchWarning" class="bench-warning" hidden> · 만석</span></span><button id="sellBtn" class="btn small danger" title="선택한 선수 판매 (E) 또는 선수 드래그" disabled>선택 선수 판매</button></div><div class="bench-grid" id="benchGrid"></div></section>
-<section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">12</span><span id="interestMeter" class="interest-meter" aria-label="예상 이자"><b id="interestValue">+1</b><span id="interestPips" aria-hidden="true"></span></span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
-<div class="shop-deck"><div class="shop-controls"><div class="xpwrap"><span class="xptext" id="levelText">Lv. 3</span><div class="progressbar"><span id="xpBar"></span></div><span class="xptext" id="xpText">0/5</span></div><button class="btn" id="xpBtn" title="경험치 구매 (F)">＋ 경험치 · 4G</button><button class="btn gold" id="rollBtn" title="새로고침 (D/R)">↻ 새로고침 · 2G</button></div><div class="shop-grid" id="shop"></div></div>
+<section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">2</span><span id="interestMeter" class="interest-meter" aria-label="예상 이자"><b id="interestValue">+0</b><span id="interestPips" aria-hidden="true"></span></span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
+<div class="shop-deck"><div class="shop-controls"><div class="xpwrap"><span class="xptext" id="levelText">Lv. 1</span><div class="progressbar"><span id="xpBar"></span></div><span class="xptext" id="xpText">0/2</span></div><button class="btn" id="xpBtn" title="경험치 구매 (F)">＋ 경험치 · 4G</button><button class="btn gold" id="rollBtn" title="새로고침 (D/R)">↻ 새로고침 · 2G</button></div><div class="shop-grid" id="shop"></div></div>
 </section></div><div class="bottom-note">RTM 60차 원본 선수 기록 · 경기 능력치와 전투 규칙은 본 게임용으로 변환한 값</div></div>
 <aside class="side right"><section class="panel"><div class="panelhead">순위표 <small>8인 리그</small></div><div class="sbody standings" id="standings"></div></section><section class="panel details"><div class="panelhead">선수 정보 <small>클릭해서 상세보기</small></div><div class="sbody" id="detail"></div></section><section class="panel"><div class="panelhead">경기 기록</div><div class="sbody log" id="logs"></div></section></aside></main></div>
 <div class="overlay" id="overlay"><div class="modal" id="modal"></div></div><div class="toast" id="toast"></div><canvas id="fusionCanvas" aria-hidden="true"></canvas>
@@ -731,9 +873,9 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 <script src="../rkbo-online-config.js?v=google-admin-1"></script>
 <script src="../rkbo-dynamic-data.js?v=google-admin-1"></script>
 <script src="phase-clock.js?v=1"></script>
-<script src="board-geometry.js?v=2"></script>
+<script src="board-geometry.js?v=3"></script>
 <script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
 <script src="league-stages.js?v=1"></script>
-<script src="game.js?v=drag-interest-1"></script>
+<script src="game.js?v=ballpark-hud-1"></script>
 </body></html>

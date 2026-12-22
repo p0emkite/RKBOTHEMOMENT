@@ -10,11 +10,11 @@ function center(index){
  return {row,col,x:col+.5+(row%2)*.5,y:.5+row*STEP};
 }
 function layout(width,height){
- const w=Math.max(1,width),h=Math.max(1,height),pad=Math.min(12,w*.035,h*.035);
- // A slight horizontal projection keeps the shape readable on a broadcast-style field.
- const projection=1.28,tileH=Math.max(.1,Math.min((h-2*pad)/Y_SPAN,(w-2*pad)/(X_SPAN*projection)));
+ const w=Math.max(1,width),h=Math.max(1,height);
+ // Fit the full tactical board inside the park's grass, not the stands.
+ const projection=1.48,tileH=Math.max(.01,Math.min(h*.74/Y_SPAN,w*.80/(X_SPAN*projection)));
  const tileW=tileH*projection,boardW=tileW*X_SPAN,boardH=tileH*Y_SPAN;
- return {tileW,tileH,boardW,boardH,left:(w-boardW)/2,top:(h-boardH)/2};
+ return {tileW,tileH,boardW,boardH,left:(w-boardW)/2,top:h*.53-boardH/2};
 }
 function distance(a,b){return Math.hypot(a.x-b.x,(a.y-b.y)*Y_SCALE)}
 // Fractional axial distance: integer on cell centers, continuous during movement.

@@ -30,7 +30,7 @@ const source=read('game.js').replace(/setInterval\(pollPhase,125\);document\.add
 vm.runInContext(source,context,{filename:'game.js'});
 const run=x=>vm.runInContext(x,context);
 run("soundOn=false;drawBattle=()=>{};combatSfx=()=>{};clearFusion=()=>{};PLAYERS=ROSTER.complete(ALL_PLAYERS,[ALL_PLAYERS[0].id]).map(id=>byId[id]);COSTPOOL=Array.from({length:6},(_,i)=>PLAYERS.filter(p=>p.cost===i));favoriteId=ALL_PLAYERS[0].id;beginGame()");
-assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('s.gold'),12);assert.equal(run('s.shop.filter(Boolean).length'),5);assert.equal(run('s.phase'),'prep');
+assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('s.gold'),2);assert.equal(run('s.level'),1);assert.equal(run('s.shop.filter(Boolean).length'),5);assert.equal(run('s.phase'),'prep');
 assert.equal((elements.get('grid').innerHTML.match(/neutral-token/g)||[]).length,2);assert.equal(run('active().length'),0);assert.equal(run('roundLabel()'),'1-2');assert(run('s.opp.neutral'));
 assert.equal((elements.get('grid').innerHTML.match(/class="cell hex-cell /g)||[]).length,56);
 assert.equal((elements.get('grid').innerHTML.match(/data-slot="board:/g)||[]).length,28);
@@ -42,7 +42,7 @@ t=35000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(ru
 run('tick(.05)');assert.equal(run('combat.result.won'),false);run('endCombat()');
 assert.equal(run('s.phase'),'result');assert.equal(run('s.hp'),100);assert.equal(run('s.losses'),0);assert.equal(run('s.pveLosses'),1);assert.equal(run('s.deferredLoot.length'),2);assert(run('s.bots.every(b=>b.hp===100&&b.wins===0&&b.losses===0)'));assert.equal(run('phaseClock.read().seconds'),5);
 t+=4999;run('pollPhase()');assert.equal(run('s.phase'),'result');
-t+=1;run('pollPhase()');assert.equal(run('s.round'),2);assert.equal(run('s.phase'),'prep');assert.equal(run('phaseClock.read().seconds'),30);
+t+=1;run('pollPhase()');assert.equal(run('s.round'),2);assert.equal(run('s.gold'),4);assert.equal(run('s.level'),2);assert.equal(run('s.phase'),'prep');assert.equal(run('phaseClock.read().seconds'),30);
 run('buy(0);move(s.units[0].uid,"board:27");move(s.units[0].uid,"board:28")');assert.equal(run('active().length'),1);assert.equal(run('s.units[0].slot'),'board:27');
 run('s.selected=s.units[0].uid;render()');
 assert.equal((elements.get('grid').innerHTML.match(/range-origin/g)||[]).length,1);
@@ -53,7 +53,7 @@ t+=30000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(r
 // Resolve the next real neutral battle and continue into the third training fight.
 for(let i=0;i<700&&!run('combat.ended');i++){t+=50;run('tick(.05)')}
 assert(run('combat.ended'));run('endCombat()');t+=5000;run('pollPhase()');
-assert.equal(run('roundLabel()'),'1-4');assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),0);
+assert.equal(run('roundLabel()'),'1-4');assert.equal(run('s.level'),3);assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),0);
 assert.equal(run('s.hp'),100);assert.equal(run('s.wins+s.losses'),0);
 // Give a valid lineup, defeat the third wave, check prize delivery and deferred loot.
 run('s.units=[...COSTPOOL[3].slice(0,3)].map((p,i)=>newUnit(p,"board:"+i,2));s.streak=2');
@@ -70,10 +70,10 @@ assert(!elements.get('grid').innerHTML.includes('neutral-token'));
 run('s.units=[];s.streak=0');t+=30000;run('pollPhase()');run('tick(.05);endCombat()');
 assert(run('s.hp<100'));assert.equal(run('s.losses'),1);assert.equal(run('s.streak'),-1);assert(run('s.bots.some(b=>b.hp<100)'));
 // Draft: no combat, no extra income/XP; AI lower-health picks and awarded player+item.
-run('s.round=LEAGUE.rounds.find(r=>r.label==="2-3").index;s.phase="result";s.lastResult={kind:"league",won:false};s.hp=100;s.bots[0].hp=5;s.units=[];nextRound()');
+run('s.round=LEAGUE.rounds.find(r=>r.label==="2-3").index;s.phase="result";s.lastResult={kind:"league",won:false};s.hp=100;s.bots[0].hp=5;s.units=[];let draftBeforeGold=s.gold,draftBeforeXP=s.xp,draftBeforeLevel=s.level;nextRound()');
 assert.equal(run('roundLabel()'),'2-4');assert.equal(run('s.phase'),'choice');assert.equal(run('s.opp'),null);
-assert(elements.get('modal').innerHTML.includes('스카우트 드래프트'));assert(elements.get('modal').innerHTML.includes('taken'));assert(run('s.bots[0].draftPicks.length')>=1);const draftGold=run('s.gold'),draftXP=run('s.xp'),draftLevel=run('s.level');
-t+=20000;run('pollPhase()');assert.equal(run('roundLabel()'),'2-5');assert.equal(run('s.phase'),'prep');assert.equal(run('s.gold'),draftGold);assert.equal(run('s.xp'),draftXP);assert.equal(run('s.level'),draftLevel);assert.equal(run('s.units.length'),1);assert.equal(run('s.units[0].items.length'),1);
+assert(elements.get('modal').innerHTML.includes('스카우트 드래프트'));assert(elements.get('modal').innerHTML.includes('taken'));assert(run('s.bots[0].draftPicks.length')>=1);const draftGold=run('s.gold'),draftXP=run('s.xp'),draftLevel=run('s.level'),draftIncome=run('totalIncome()');assert.equal(draftGold,run('draftBeforeGold'));assert.equal(draftXP,run('draftBeforeXP'));assert.equal(draftLevel,run('draftBeforeLevel'));
+t+=20000;run('pollPhase()');assert.equal(run('roundLabel()'),'2-5');assert.equal(run('s.phase'),'prep');assert.equal(run('s.gold'),draftGold+draftIncome);assert.equal(run('s.pendingIncome'),null);assert.equal(run('s.level')===draftLevel?run('s.xp'):run('s.xp+XP['+draftLevel+']'),draftXP+2);assert.equal(run('s.units.length'),1);assert.equal(run('s.units[0].items.length'),1);
 assert.equal(run('s.units.filter(u=>u.slot==="bench:temp").length'),0);
 // The calendar covers all expected rounds and every robot uses the shared actual battle engine.
 assert.equal(run('LEAGUE.rounds.length'),52);
@@ -130,7 +130,7 @@ const caps=run(`(()=>{
  return checked
 })()`);
 assert.deepEqual(Array.from(caps),[1,2,3,4,5,6,7,8,9,10]);
-run('beginGame();s.units=PLAYERS.slice(0,5).map((p,i)=>newUnit(p,"bench:"+i))');t+=35000;run('pollPhase()');
+run('beginGame();s.level=3;s.units=PLAYERS.slice(0,5).map((p,i)=>newUnit(p,"bench:"+i))');t+=35000;run('pollPhase()');
 assert.equal(run('active().length'),3);assert.equal(run('bench().length'),2);assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),3);
 run('beginGame()');
 console.log('PASS: timed leftmost bench auto-fill, original slot preservation, empty board rescue, all 10 level caps, XP, AI capacity.');
@@ -150,7 +150,7 @@ function pointer(kind,source,index,dest,sourceId,pointerType='mouse'){
  hit=dest;context.evt={...evt,clientX:190,clientY:280};run('dragMove(evt)');assert(run('dragState.active'));assert(run('!!dragGhost'));
  run('dragUp(evt)');assert.equal(run('dragState'),null);assert.equal(run('dragGhost'),null)
 }
-run('beginGame();s.shop=Array(5).fill(COSTPOOL[1][0].id);s.gold=50;render()');
+run('beginGame();s.shop=Array(5).fill(COSTPOOL[1][0].id);s.gold=50;s.level=3;render()');
 pointer('buy',null,0,targetSlot('board:9'),'shop');
 assert.equal(run('s.gold'),49);assert.equal(run('active()[0].slot'),'board:9');assert.equal(run('s.shop[0]'),null);
 pointer('buy',null,1,targetSlot('bench:6'),'shop','touch');
@@ -182,8 +182,12 @@ run('s.gold=50;let beforeDrag={kind:"buy",index:0,id:s.shop[0],game:s,round:s.ro
 assert.equal(run('completeDrag(beforeDrag,"board:5")'),false);assert.equal(run('s.gold'),50);
 // Verify interest at every threshold and that each combat pays based on pre-income gold only.
 for(const [g,expected] of [[0,0],[9,0],[10,1],[19,1],[20,2],[29,2],[30,3],[39,3],[40,4],[49,4],[50,5],[100,5]]){assert.equal(run('interestFor('+g+')'),expected)}
+assert.deepEqual(Array.from(run('LEAGUE.rounds.slice(0,8).map(baseIncome)')),[2,2,3,4,5,5,0,5]);
+for(const [n,expected] of [[0,0],[1,0],[2,1],[3,1],[4,1],[5,2],[6,3],[20,3]]){assert.equal(run('streakIncome('+n+')'),expected);assert.equal(run('streakIncome('+(-n)+')'),expected)}
+run('beginGame();s.round=4;s.gold=49;s.streak=5;s.coaches=[]');assert.equal(run('awardLeagueWin()'),1);assert.equal(run('s.gold'),50);assert.equal(run('roundIncome().save'),5);assert.equal(run('roundIncome().base'),5);assert.equal(run('roundIncome().streak'),2);
+run('s.coaches=["win"];s.gold=0');assert.equal(run('awardLeagueWin()'),3);assert.equal(run('s.gold'),3);
 run('beginGame();s.gold=49;render()');assert.equal(elements.get('interestValue').textContent,'+4');assert.equal((elements.get('interestPips').innerHTML.match(/class="on"/g)||[]).length,4);
-run('s.phase="result";s.lastResult={kind:"neutral",won:true};s.gold=49;let expectedIncome=roundIncome().base+4+roundIncome().streak+roundIncome().win;nextRound()');assert.equal(run('s.gold'),49+run('expectedIncome'));assert.equal(run('roundIncome().save'),5);
+run('s.phase="result";s.lastResult={kind:"neutral",won:true};s.gold=49;let expectedIncome=roundIncome().base+4+roundIncome().streak;nextRound()');assert.equal(run('s.gold'),49+run('expectedIncome'));assert.equal(run('roundIncome().save'),5);
 run('beginGame()');
 console.log('PASS: mouse/touch drag buy, exact board/bench slots, merge, blocked/occupied drops, direct buy with full bench, item drag, move, stale source and all interest thresholds.');
 

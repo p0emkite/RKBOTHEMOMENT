@@ -33,3 +33,13 @@ for(let i=0;i<G.TOTAL;i++)for(let j=0;j<G.TOTAL;j++){
 }
 assert.deepEqual(G.rangeCells(0,1),[1,7]);
 console.log('PASS: exact 1/2/3-hex rings, integer distances, edge clipping');
+
+// Close-up stadium projection: fill the grass between the floating side HUDs.
+for(const [w,h] of [[1920,680],[1365,690],[1280,500],[900,300]]){
+ const l=G.layout(w,h);
+ assert(l.boardW/w>=.70, 'board width '+w+' '+l.boardW);
+ assert(l.boardH/h>=.70, 'board height '+h+' '+l.boardH);
+ for(const c of cells){assert(l.left+c.x*l.tileW>=0&&l.top+c.y*l.tileH<=h)}
+}
+const compact=G.layout(390,330);assert(compact.boardW/390>=.90);
+console.log('PASS: close-up desktop pitch occupancy and compact responsive board');

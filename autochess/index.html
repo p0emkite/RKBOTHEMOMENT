@@ -848,6 +848,104 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
  #interestPips i{width:3px;height:4px}
 }
 
+
+/* Close-up stadium camera: the pitch is the screen, not a window inside a dashboard. */
+.grid .hex-cell:before{
+ clip-path:polygon(evenodd,50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%,50% 0%,50% 3%,3% 27%,3% 73%,50% 97%,97% 73%,97% 27%,50% 3%);
+ inset:1px;background:#dce6bb65
+}
+.grid .hex-cell.enemy:before{background:#dfd4ac55}
+.grid .hex-cell.own:before{background:#d5edb78c}
+.grid .hex-cell.enemy:after{background:#1e271a0c}
+.grid .hex-cell.own:after{background:#beebad13}
+.grid .hex-cell.own:hover:after,.grid .hex-cell.own.dropok:after{background:#85d9ad59}
+.grid .hex-cell.in-range:after,.grid .hex-cell.enemy.in-range:after{background:#95e9ca61}
+.grid .hex-cell.own.selected:before,.grid .hex-cell.range-origin:before{background:#f6d89a!important}
+.grid .hex-cell.own.selected:after,.grid .hex-cell.range-origin:after{background:#d0ba676d!important}
+.field .park-logo{height:42%;max-height:330px;max-width:40%;top:53%;opacity:.58}
+.grid .token .tlabel{font-size:clamp(8px,.84vw,15px);max-width:120px}
+.grid .token .star{font-size:clamp(9px,.9vw,15px)}
+@media(min-width:851px){
+ .app{
+  --hud-side:clamp(112px,10.3vw,202px);
+  --stadium-art:linear-gradient(180deg,#07100d36,transparent 21%,transparent 65%,#0913169c),url('arena/ballpark.webp');
+  position:relative;isolation:isolate;padding:0;min-height:480px;height:100dvh;width:100%;max-width:none;
+  background-color:#142718;background-image:var(--stadium-art);background-position:center,center 45%;background-size:100% 100%,max(100%,158vh) auto;background-repeat:no-repeat;
+ }
+ .top{position:absolute;inset:0 0 auto;z-index:12;height:clamp(48px,5.5vh,62px);margin:0;padding:5px clamp(9px,1vw,18px);background:linear-gradient(180deg,#071211d9,transparent);pointer-events:none}
+ .top>*{pointer-events:auto}
+ .brand{width:max-content;max-width:100%;padding:3px 9px 3px 4px;border-radius:7px;background:#0a1c1bb3;backdrop-filter:blur(5px)}
+ .stagebar{background:linear-gradient(115deg,#20423ce8,#0d2327eb);box-shadow:0 4px 20px #0009}
+ .topmeta .btn,.speed{background:#122926e8;backdrop-filter:blur(4px)}
+ .layout{display:block;position:relative;width:100%;height:100%;margin:0}
+ .center{width:100%;height:100%;min-height:0;max-height:none;display:flex;gap:0;align-items:center}
+ .arena-wrap{flex:1 1 0;width:100%;min-height:0;max-height:none;position:relative;border-radius:0;overflow:hidden;background:none}
+ .arena{flex:1 1 0;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none}
+ .arena-wrap:has(.resultbox.show) .arena{box-shadow:none}
+ .arena .field{background:none;box-shadow:none;overflow:hidden}
+ .arena .field:before{
+  display:block;content:'';position:absolute;inset:0;width:100%;height:max(100dvh,480px);
+  background-image:var(--stadium-art);background-position:center,center 45%;background-size:100% 100%,max(100%,158vh) auto;background-repeat:no-repeat;
+  transform:none;border:0;border-radius:0;box-shadow:none;aspect-ratio:auto;pointer-events:none
+ }
+ .field .park-logo{z-index:1;top:53%;height:43%;max-height:330px;max-width:40%;transform:translate(-50%,-50%) scaleX(1.17)}
+ .arena-top,.arena-bottom{
+  position:absolute;left:calc(var(--hud-side) + 17px);right:calc(var(--hud-side) + 17px);z-index:8;
+  display:flex;width:auto;min-height:25px;padding:5px 9px;margin:0;
+  background:linear-gradient(90deg,#071a1ad6,transparent 35%,transparent 65%,#071a1ad6);border:0;border-radius:6px;
+  font-size:clamp(10px,.75vw,14px);text-shadow:0 1px 3px #071512;pointer-events:none
+ }
+ .arena-top{top:clamp(49px,5.7vh,65px)}
+ .arena-bottom{bottom:2px}
+ .arena-top #enemyLabel{max-width:38%}
+ .arena-top .battleMeter{background:#061b1ad9;box-shadow:0 3px 9px #0006}
+ .side{
+  position:absolute;top:clamp(66px,8vh,98px);width:var(--hud-side);max-width:none;max-height:calc(100% - clamp(82px,10vh,120px));
+  z-index:10;gap:5px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+ }
+ .side.left{left:6px}.side.right{right:6px}
+ .side>.panel{border:1px solid #9cbb8e35;background:linear-gradient(135deg,#132a22eb,#091c1cbd);border-radius:7px;backdrop-filter:blur(7px);box-shadow:0 4px 16px #0007}
+ .side .panelhead{padding:7px 8px;min-height:29px;background:#10282285}
+ .side .sbody{padding:5px 7px}
+ .rankrow{min-height:clamp(30px,4.05vh,48px)}
+ .command-deck{
+  position:relative;z-index:9;flex:none;align-self:center;width:76%;max-width:1640px;min-width:0;
+  margin:0 0 5px;background:transparent;border:0;border-radius:9px;box-shadow:none;overflow:visible
+ }
+ .bench{position:relative;padding:0 3px 3px;border:0;background:transparent;box-shadow:none;border-radius:0}
+ .bench-head{margin-bottom:2px;padding:0 4px;font-size:10px;text-shadow:0 1px 3px #071411}
+ .bench-slot{height:clamp(37px,5vh,65px);border-radius:5px;background:linear-gradient(145deg,#7a806a88,#34473b99);border:1px solid #cbd5ac65;border-bottom:2px solid #869472}
+ .bench-slot .token{width:clamp(30px,4.7vh,57px)}
+ .shop-panel{padding:4px 6px 6px;border:1px solid #8ca28275;border-radius:9px;background:linear-gradient(165deg,#18362de8,#101d24f7 48%);box-shadow:0 7px 26px #000a;backdrop-filter:blur(7px)}
+ .shophead{margin-bottom:4px}
+ .shophead .shop-money{height:clamp(29px,3.8vh,43px)}
+ .shop-grid .offer,.shop-grid .offer.bought{min-height:clamp(85px,12.3vh,155px)}
+ .shop-grid .offer-middle{min-height:clamp(58px,9.15vh,116px)}
+ .shop-grid .offer-footer{min-height:clamp(24px,3vh,35px)}
+ .shop-grid .offer-traits{gap:4px}
+ .shop-controls>.btn{min-height:clamp(26px,4vh,43px)}
+ .bottom-note{display:none}
+}
+@media(min-width:851px) and (max-height:650px){
+ .top{height:43px;padding-block:2px}
+ .arena-top{top:43px}
+ .side{top:49px;max-height:calc(100% - 57px)}
+ .arena-top,.arena-bottom{min-height:21px;padding:3px 6px}
+ .bench-slot{height:32px}
+ .bench-slot .token{width:25px}
+ .bench-head{font-size:9px}
+ .shop-grid .offer,.shop-grid .offer.bought{min-height:77px}
+ .shop-grid .offer-middle{min-height:51px}
+ .shop-grid .offer-footer{min-height:22px}
+ .shop-controls>.btn{min-height:24px}
+ .shophead .shop-money{height:27px}
+}
+@media(max-width:850px){
+ .arena{aspect-ratio:1.17;min-height:280px}
+ .arena .field{background-size:132% 117%;background-position:50% 65%}
+ .field .park-logo{height:36%;max-width:39%}
+}
+
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark"><img src="../assets/rkbo-archive-logo.webp" alt="RKBO"></div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
@@ -873,9 +971,9 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 <script src="../rkbo-online-config.js?v=google-admin-1"></script>
 <script src="../rkbo-dynamic-data.js?v=google-admin-1"></script>
 <script src="phase-clock.js?v=1"></script>
-<script src="board-geometry.js?v=3"></script>
+<script src="board-geometry.js?v=4"></script>
 <script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
 <script src="league-stages.js?v=1"></script>
-<script src="game.js?v=ballpark-hud-1"></script>
+<script src="game.js?v=ballpark-closeup-2"></script>
 </body></html>

@@ -11,10 +11,14 @@ function center(index){
 }
 function layout(width,height){
  const w=Math.max(1,width),h=Math.max(1,height);
- // Fit the full tactical board inside the park's grass, not the stands.
- const projection=1.48,tileH=Math.max(.01,Math.min(h*.74/Y_SPAN,w*.80/(X_SPAN*projection)));
- const tileW=tileH*projection,boardW=tileW*X_SPAN,boardH=tileH*Y_SPAN;
- return {tileW,tileH,boardW,boardH,left:(w-boardW)/2,top:h*.53-boardH/2};
+ // Stadium camera: use the full available width AND height, with room for floating HUDs.
+ // The projected hex shape widens on ultrawide desktops; logical distance remains unchanged.
+ const desk=w>=851,topReserve=desk?Math.min(86,h*.18):h*.055,bottomReserve=desk?Math.min(26,h*.07):h*.075;
+ const maxW=w*(desk?.765:.94),maxH=Math.max(.01,h-topReserve-bottomReserve);
+ const projection=Math.max(.92,Math.min(2.65,(maxW/X_SPAN)/(maxH/Y_SPAN)));
+ const tileH=Math.max(.01,Math.min(maxH/Y_SPAN,maxW/(X_SPAN*projection))),tileW=tileH*projection;
+ const boardW=tileW*X_SPAN,boardH=tileH*Y_SPAN;
+ return {tileW,tileH,boardW,boardH,left:(w-boardW)/2,top:topReserve+(maxH-boardH)/2};
 }
 function distance(a,b){return Math.hypot(a.x-b.x,(a.y-b.y)*Y_SCALE)}
 // Fractional axial distance: integer on cell centers, continuous during movement.

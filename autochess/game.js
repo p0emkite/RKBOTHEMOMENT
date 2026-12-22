@@ -141,7 +141,7 @@ function fitTokens(){
  const a=$('arena'),g=$('grid'),l=BOARD.layout(a.clientWidth,a.clientHeight);
  g.style.left=l.left+'px';g.style.top=l.top+'px';g.style.width=l.boardW+'px';g.style.height=l.boardH+'px';
  g.style.setProperty('--cell-w',100/BOARD.X_SPAN+'%');g.style.setProperty('--cell-h',100/BOARD.Y_SPAN+'%');
- g.style.setProperty('--tile-token',Math.max(12,Math.min(88,l.tileH*.72,l.tileW*.72))+'px');
+ g.style.setProperty('--tile-token',Math.max(12,Math.min(108,l.tileH*.88,l.tileW*.80))+'px');
  a.style.setProperty('--diamond-size',Math.round(l.boardH*.41)+'px');a.style.setProperty('--base-offset',Math.round(l.boardH*.41*Math.SQRT1_2)+'px');
 }
 let dragState=null,dragGhost=null,dragFrame=0,suppressDragClickUntil=0;
@@ -464,7 +464,7 @@ function halo(x,y,r,color,a){
 function line(ax,ay,bx,by,color,width,a=1){
  ctx.save();ctx.globalAlpha=clamp(a,0,1);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.restore();
 }
-function fighterRadius(f){return Math.max(9,Math.min(41+f.star*2,CH*.34,CW*.32))}
+function fighterRadius(f){return Math.max(9,Math.min(51+f.star*2,CH*.43,CW*.40))}
 function drawGroundFX(e,p){
  let x=boardX(e.x),y=boardY(e.y),fade=1-p,sc=Math.max(.62,Math.min(1.5,CH/70)),col=e.color;
  if(e.kind==='heal'){
@@ -552,7 +552,7 @@ function drawImpactSparks(e,p){
  if(e.kind==='impact'&&p<.18){let d=(1-p/.18)*9*sc;line(x-d,y,x+d,y,'#fff8ce',1.5,fade);line(x,y-d,x,y+d,'#fff8ce',1.5,fade)}
 }
 function drawFloating(e,now,placed){
- const p=clamp((now-e.born)/e.dur,0,1),fade=Math.min(1,(1-p)*3),sc=W<450?.71:Math.max(.82,Math.min(1.21,CH/70)),r=Math.min(CH*.34,CW*.32,43);
+ const p=clamp((now-e.born)/e.dur,0,1),fade=Math.min(1,(1-p)*3),sc=W<450?.71:Math.max(.82,Math.min(1.21,CH/70)),r=Math.min(CH*.43,CW*.40,55);
  const px=boardX(e.x),py=boardY(e.y),top=py-r<36;
  ctx.save();ctx.globalAlpha=fade;ctx.textAlign='center';ctx.textBaseline='middle';let fs=(e.kind==='skill'?13:e.big?19:14)*sc*(p<.15?1+.18*(1-p/.15):1);ctx.font=(e.kind==='skill'?'850 ':'950 ')+fs+'px system-ui';ctx.lineJoin='round';ctx.strokeStyle='#071018';ctx.lineWidth=Math.max(2,2.8*sc);
  const tw=ctx.measureText(e.text).width+(e.kind==='skill'?16:7),th=fs*1.55,baseX=px+(top?(px<W/2?1:-1)*(r+tw*.5+4):0),baseY=top?py-8-p*19:py-r-14-p*29-e.slot*5;

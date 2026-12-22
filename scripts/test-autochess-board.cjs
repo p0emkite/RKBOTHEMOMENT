@@ -22,3 +22,14 @@ for(const front of [true,false]){
 }
 assert(G.validSlot('board:27'));assert(!G.validSlot('board:28'));assert(G.validSlot('bench:8'));assert(!G.validSlot('bench:9'));
 console.log('PASS: 56 distinct cells, 28/side, six equidistant neighbors, responsive bounds, unique opponent placements, 9 bench slots');
+
+// Game uses fractional axial distance; circles must follow hex rings exactly.
+assert.equal(G.rangeCells(24,1).length,6);
+assert.equal(G.rangeCells(24,2).length,18);
+assert.equal(G.rangeCells(24,3).length,36);
+for(let i=0;i<G.TOTAL;i++)for(let j=0;j<G.TOTAL;j++){
+ const d=G.hexDistance(G.center(i),G.center(j));assert(Math.abs(d-Math.round(d))<1e-8);
+ assert.equal(d,G.hexDistance(G.center(j),G.center(i)));
+}
+assert.deepEqual(G.rangeCells(0,1),[1,7]);
+console.log('PASS: exact 1/2/3-hex rings, integer distances, edge clipping');

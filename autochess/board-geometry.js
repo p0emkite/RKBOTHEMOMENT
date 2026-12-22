@@ -17,6 +17,15 @@ function layout(width,height){
  return {tileW,tileH,boardW,boardH,left:(w-boardW)/2,top:(h-boardH)/2};
 }
 function distance(a,b){return Math.hypot(a.x-b.x,(a.y-b.y)*Y_SCALE)}
+// Fractional axial distance: integer on cell centers, continuous during movement.
+function hexDistance(a,b){
+ const dr=(a.y-b.y)/STEP,dq=(a.x-b.x)-dr/2;
+ return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr));
+}
+function rangeCells(index,range){
+ const start=center(index);
+ return Array.from({length:TOTAL},(_,i)=>i).filter(i=>i!==index&&hexDistance(start,center(i))<=range+1e-8);
+}
 function clampPoint(x,y,margin=.30){
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  y=clamp(y,margin,Y_SPAN-margin);
@@ -33,6 +42,6 @@ function enemyCandidates(front){
  const cols=Array.from({length:COLS},(_,i)=>i).sort((a,b)=>Math.abs(a-(COLS-1)/2)-Math.abs(b-(COLS-1)/2)||a-b);
  return rows.flatMap(r=>cols.map(c=>r*COLS+c));
 }
-const api={COLS,SIDE_ROWS,ROWS,SIDE_CELLS,TOTAL,STEP,X_SPAN,Y_SPAN,Y_SCALE,BENCH,center,layout,distance,clampPoint,validSlot,enemyCandidates};
+const api={COLS,SIDE_ROWS,ROWS,SIDE_CELLS,TOTAL,STEP,X_SPAN,Y_SPAN,Y_SCALE,BENCH,center,layout,distance,hexDistance,rangeCells,clampPoint,validSlot,enemyCandidates};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RKBOBoard=api;
 })(typeof window!=='undefined'?window:globalThis);

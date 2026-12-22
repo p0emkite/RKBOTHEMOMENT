@@ -649,6 +649,21 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
  left:var(--portrait-left);top:var(--portrait-top);
  max-width:none;max-height:none;transform:none;object-fit:fill;
 }
+
+/* Tactical range preview and original skill information. */
+.grid .hex-cell.in-range:before{background:#86d7bcbd}
+.grid .hex-cell.in-range:after{background:linear-gradient(155deg,#477f75,#315a56)}
+.grid .hex-cell.enemy.in-range:after{background:linear-gradient(155deg,#3a6768,#29454f)}
+.grid .hex-cell.range-origin:before{background:#ffe2a2!important}
+.grid .hex-cell.range-origin:after{background:#665c3c!important}
+.range-stat b{color:#a8e7ce;font-variant-numeric:tabular-nums}
+.skill-panel{margin:8px 0;padding:8px 9px;border:1px solid #79b2b333;border-radius:7px;background:#0d202b}
+.skill-panel.signature{border-color:color-mix(in srgb,var(--skill-color) 65%,#3c515b);background:linear-gradient(150deg,color-mix(in srgb,var(--skill-color) 13%,#10212d),#0e1d28)}
+.skill-tag{display:block;color:#9bb6c1;font-size:10px;font-weight:750;line-height:1.2}
+.skill-panel.signature .skill-tag{color:var(--skill-color)}
+.skill-panel strong{display:block;font-size:13px;color:#e7eee8;margin:3px 0 5px;line-height:1.25}
+.skill-desc{font-size:11px;line-height:1.55;color:#b7c8d1;overflow-wrap:anywhere}
+.skill-energy{display:block;font-size:9px;color:#849eaa;margin-top:6px}
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark">R</div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
@@ -674,7 +689,8 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 <script src="../rkbo-online-config.js?v=google-admin-1"></script>
 <script src="../rkbo-dynamic-data.js?v=google-admin-1"></script>
 <script src="phase-clock.js?v=1"></script>
-<script src="board-geometry.js?v=1"></script>
+<script src="board-geometry.js?v=2"></script>
 <script src="portrait-frame.js?v=1"></script>
-<script src="game.js?v=portrait-frame-1"></script>
+<script src="skills.js?v=1"></script>
+<script src="game.js?v=tactics-skills-1"></script>
 </body></html>

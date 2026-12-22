@@ -95,6 +95,46 @@ assert.equal(neutralTests.length,10);console.log('PASS: neutral battles',neutral
 run('beginGame()');assert.equal(run('s.round'),1);assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('phaseClock.read().seconds'),35);
 console.log('PASS: timed training rounds, partial/rolled loot, no PvP damage or streak change, first coach and league combat, shared draft AI priority, draft reward, clean restart.');
 
+// Leftmost bench auto-fill on deadline, no replacement of manually placed units.
+const priorityTest=run(`(()=>{
+ beginGame();
+ const manual=newUnit(PLAYERS[0],'board:27'),left=newUnit(PLAYERS[1],'bench:0'),middle=newUnit(PLAYERS[2],'bench:3'),right=newUnit(PLAYERS[3],'bench:6');
+ s.units=[right,middle,manual,left];s.level=3;render();
+ return {manual:manual.uid,left:left.uid,middle:middle.uid,right:right.uid}
+})()`);
+assert(elements.get('boardHint').textContent.includes('2명 자동 출전'));
+assert.equal(run('active().length'),1);
+t+=34999;run('pollPhase()');assert.equal(run('active().length'),1);
+t+=1;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('active().length'),3);
+assert.equal(run('s.units.find(u=>u.uid==='+priorityTest.manual+').slot'),'board:27');
+assert(run('active().some(u=>u.uid==='+priorityTest.left+')'));assert(run('active().some(u=>u.uid==='+priorityTest.middle+')'));
+assert.equal(run('s.units.find(u=>u.uid==='+priorityTest.right+').slot'),'bench:6');
+assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),3);
+assert(elements.get('logs').innerHTML.includes('자동 출전 2명'));
+// At every level the same cap controls automatic deploy, click/drag and XP.
+const caps=run(`(()=>{
+ let checked=[];
+ for(let level=1;level<=10;level++){
+  beginGame();s.level=level;
+  const manual=newUnit(PLAYERS[0],'board:27');s.units=[manual,...Array.from({length:9},(_,i)=>newUnit(PLAYERS[i+1],'bench:'+i)).reverse()];
+  const placed=autoDeploy();if(placed.length!==level-1||active().length!==level||manual.slot!=='board:27')throw Error('capacity '+level);
+  if(new Set(s.units.map(u=>u.slot)).size!==s.units.length)throw Error('duplicate slot');
+  for(let i=0;i<placed.length;i++)if(placed[i].id!==PLAYERS[i+1].id)throw Error('bench order');
+  const extra=bench()[0];if(extra){const before=extra.slot;move(extra.uid,'board:0');if(extra.slot!==before)throw Error('manual cap bypass')}
+  checked.push(level)
+ }
+ beginGame();s.level=9;s.xp=XP[9]-1;gainXP(1);if(s.level!==10||s.xp!==0)throw Error('level 10');
+ gainXP(1000);render();if(s.level!==10||s.xp!==0||!$('xpBtn').disabled)throw Error('max level');
+ for(const info of LEAGUE.rounds.filter(r=>r.kind==='league')){s.round=info.index;selectOpponent();if(s.bots.some(b=>b.roster.length>b.level||b.level>10))throw Error('AI cap')}
+ if(!s.bots.some(b=>b.level===10&&b.roster.length===10))throw Error('AI level 10 missing');
+ return checked
+})()`);
+assert.deepEqual(Array.from(caps),[1,2,3,4,5,6,7,8,9,10]);
+run('beginGame();s.units=PLAYERS.slice(0,5).map((p,i)=>newUnit(p,"bench:"+i))');t+=35000;run('pollPhase()');
+assert.equal(run('active().length'),3);assert.equal(run('bench().length'),2);assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),3);
+run('beginGame()');
+console.log('PASS: timed leftmost bench auto-fill, original slot preservation, empty board rescue, all 10 level caps, XP, AI capacity.');
+
 // Verify the shop UI still exposes all actionable state after the visual redesign.
 const shop=elements.get('shop');
 assert.equal((shop.innerHTML.match(/class="offer-trait /g)||[]).length,15);
@@ -153,13 +193,13 @@ run(`(()=>{
  if(distance(f,e)!==1||f.st.range!==4)throw Error('hex combat range mismatch');
 })()`);
 console.log('PASS: real stun/armor break, expiry and exact attack distance.');
-// Run complete mixed high-cost 8-v-8 matches (not just isolated casts).
+// Run complete mixed high-cost 10-v-10 matches (not just isolated casts).
 const matches=run(`(()=>{
  const high=ALL_PLAYERS.filter(p=>p.cost>=4);let totalCasts=0;
  for(let match=0;match<24;match++){
-  const roster=Array.from({length:16},(_,i)=>high[(match*7+i*3)%high.length]);
-  s.units=roster.slice(0,8).map((p,i)=>newUnit(p,'board:'+i,(match%3)+1));
-  s.opp={roster:roster.slice(8).map((p,i)=>newUnit(p,'board:'+i,(match%3)+1))};
+  const roster=Array.from({length:20},(_,i)=>high[(match*7+i*3)%high.length]);
+  s.units=roster.slice(0,10).map((p,i)=>newUnit(p,'board:'+i,(match%3)+1));
+  s.opp={roster:roster.slice(10).map((p,i)=>newUnit(p,'board:'+i,(match%3)+1))};
   const fighters=[...active().map(u=>makeFighter(u,0,Number(u.slot.split(':')[1])+BOARD.SIDE_CELLS)),...botPositions(s.opp.roster).map(({u,idx})=>makeFighter(u,1,idx))];
   combat={fighters,time:0,vfx:[],texts:[],freeze:0,lastSkillSound:0,shake:0,shakeAt:0,ended:false};
   let casts=0,oldFloat=floatText;floatText=(f,txt,col,big,kind)=>{if(kind==='skill')casts++;oldFloat(f,txt,col,big,kind)};
@@ -171,4 +211,4 @@ const matches=run(`(()=>{
  return totalCasts;
 })()`);
 assert(matches>0);
-console.log('PASS: 24 complete eight-v-eight signature-skill matches, '+matches+' skill casts.');
+console.log('PASS: 24 complete ten-v-ten signature-skill matches, '+matches+' skill casts.');

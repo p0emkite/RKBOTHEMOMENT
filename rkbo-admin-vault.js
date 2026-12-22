@@ -51,8 +51,6 @@
  }
  async function restore(){
   if(restoring||root.RKBOAdminBridge?.isAuthorized?.())return;
-  const field=document.getElementById("admin-token"),button=document.getElementById("admin-connect");
-  if(!field||!button)return;
   restoring=true;
   try{
    const uid=await googleUserId();
@@ -61,6 +59,11 @@
    if(!saved||saved.uid!==uid||!key)return;
    const bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(saved.iv)},
     key,new Uint8Array(saved.encrypted));
+   if(root.RKBOAdminBridge?.isAuthorized?.()||uid!==await googleUserId())return;
+   // Prepare the original drawer only for the matching saved Google account.
+   if(!document.getElementById("admin-token"))root.RKBOAdminBridge?.prepareAuth?.();
+   const field=document.getElementById("admin-token"),button=document.getElementById("admin-connect");
+   if(!field||!button||field.value)return;
    field.value=new TextDecoder().decode(bytes);
    button.click();
   }catch(e){console.warn("[TRT admin vault] Automatic connection unavailable",e)}

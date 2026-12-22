@@ -6,14 +6,14 @@ if(!R||!Array.isArray(P))return;
 const TEAM_NAMES=Object.fromEntries(P.map(p=>[p.team,p.teamLabel]));
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const canManage=()=>root.RKBOAdminBridge?.isAuthorized?.()===true;
-let dialog,frame,admin,nav,selected=new Set(),team='DOO',grade='',query='',only=false,sha=null,ready=false,busy=false,dirty=false,epoch=0,published=null;
+let dialog,frame,admin,nav,selected=new Set(),team='DOO',grade='',query='',only=false,sha=null,ready=false,busy=false,dirty=false,epoch=0,published=null,resumeAfterAuth=false;
 const q=id=>dialog.querySelector('#'+id);
 const tone=(n,target)=>n===target?'complete':n>target?'over':'missing';
 const delta=(n,t)=>n===t?'완료':n>t?(n-t)+'명 초과':(t-n)+'명 부족';
 function status(message,error=false){q('rac-status').textContent=message;q('rac-status').classList.toggle('error',error)}
 function syncAccess(){
- const allowed=canManage();q('rac-manage').hidden=!allowed||!admin.hidden;
- if(!allowed&&!admin.hidden){epoch++;ready=false;busy=false;dirty=false;selected.clear();admin.hidden=true;frame.hidden=false;frame.inert=false;q('rac-close').focus()}
+ const allowed=canManage();q('rac-manage').hidden=!allowed||!admin.hidden;q('rac-connect').hidden=allowed||!admin.hidden;
+ if(!allowed&&!admin.hidden){epoch++;ready=false;busy=false;dirty=false;selected.clear();admin.hidden=true;frame.hidden=false;frame.inert=false;q('rac-connect').hidden=false;q('rac-close').focus()}
 }
 function render(){
  if(!canManage()||admin.hidden)return;
@@ -79,8 +79,20 @@ function closeGame(){
  dialog.close();frame.removeAttribute('src');nav.focus();
 }
 function openGame(){
- if(dialog.open)return;
- dialog.showModal();frame.src='./autochess/index.html?v=20261222-1';syncAccess();q('rac-close').focus();
+ if(dialog.open)return;resumeAfterAuth=false;
+ dialog.showModal();if(!frame.hasAttribute('src'))frame.src='./autochess/index.html?v=20261222-1';syncAccess();q('rac-close').focus();
+}
+function connectCreator(){
+ if(canManage()){openAdmin();return}
+ const bridge=root.RKBOAdminBridge;
+ if(typeof bridge?.openAuth!=='function'){
+  const url=new URL(location.href);url.searchParams.set('admin','1');location.href=url.href;return;
+ }
+ resumeAfterAuth=true;dialog.close();bridge.openAuth();
+}
+function creatorConnected(){
+ syncAccess();if(!canManage()||!resumeAfterAuth)return;
+ resumeAfterAuth=false;root.RKBOAdminBridge?.closeAuth?.();openGame();openAdmin();
 }
 function init(){
  if(document.getElementById('rac-launch'))return;
@@ -88,7 +100,7 @@ function init(){
  document.querySelector('.nav-right')?.prepend(nav);nav.addEventListener('click',openGame);
  dialog=document.createElement('dialog');dialog.className='rac-dialog';dialog.id='rac-dialog';dialog.setAttribute('aria-label','RKBO AUTO CHESS');
  dialog.innerHTML=`<div class="rac-shell">
- <header class="rac-head"><div class="rac-brand"><b>RKBO AUTO CHESS</b><span>60차 · 8개 구단</span></div><div class="rac-head-controls"><button id="rac-manage" type="button" hidden>선수 선발 관리</button><button id="rac-close" type="button">RTM으로 나가기</button></div></header>
+ <header class="rac-head"><div class="rac-brand"><b>RKBO AUTO CHESS</b><span>60차 · 8개 구단</span></div><div class="rac-head-controls"><button id="rac-connect" type="button" title="검증된 제작자만 관리 가능">제작자 인증</button><button id="rac-manage" type="button" hidden>선수 선발 관리</button><button id="rac-close" type="button">RTM으로 나가기</button></div></header>
  <iframe id="rac-frame" title="RKBO AUTO CHESS 게임" allow="autoplay" loading="lazy"></iframe>
  <section id="rac-admin" class="rac-admin" hidden aria-label="관리자 선수 선발 패널">
   <div class="rac-admin-top"><div><h2>60차 선수 선발</h2><p id="rac-public">게시 명단 확인 중</p></div><button id="rac-back" type="button">게임으로 돌아가기</button></div>
@@ -103,7 +115,7 @@ function init(){
  </section></div>`;
  document.body.append(dialog);frame=q('rac-frame');admin=q('rac-admin');
  dialog.addEventListener('cancel',e=>{e.preventDefault();closeGame()});
- q('rac-close').onclick=closeGame;q('rac-manage').onclick=openAdmin;q('rac-back').onclick=closeAdmin;
+ q('rac-close').onclick=closeGame;q('rac-connect').onclick=connectCreator;q('rac-manage').onclick=openAdmin;q('rac-back').onclick=closeAdmin;
  q('rac-search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};q('rac-grade').onchange=e=>{grade=e.target.value;render()};q('rac-only').onchange=e=>{only=e.target.checked;render()};
  q('rac-matrix').onclick=e=>{const t=e.target.closest('[data-team]');if(!canManage()||!t)return;team=t.dataset.team;render()};
  q('rac-players').onchange=e=>{if(!canManage()||!ready||busy||!e.target.matches('[data-player]'))return;const id=e.target.dataset.player;if(!P.some(p=>p.id===id))return;e.target.checked?selected.add(id):selected.delete(id);dirty=true;status('선발 편집 중 · 게시 전에는 회원 게임에 반영되지 않습니다.');render()};
@@ -111,7 +123,7 @@ function init(){
  q('rac-fill').onclick=()=>{if(!canManage()||busy||!ready)return;const ids=R.complete(P,[...selected]);if(!ids){status('현재 선발을 유지하면서 80명 조건을 충족할 수 없습니다. 초과 인원 또는 편중된 코스트를 해제하세요.',true);return}selected=new Set(ids);dirty=true;status('기존 체크를 유지하며 조건에 맞는 80명을 채웠습니다. 검토 후 게시하세요.');render()};
  q('rac-reload').onclick=()=>{if(!canManage()||busy)return;if(dirty&&!confirm('미게시 변경을 버리고 게시 명단을 불러올까요?'))return;load()};
  q('rac-save').onclick=()=>save('fixed');q('rac-random').onclick=()=>save('random');
- root.addEventListener('rkbo-admin-connected',syncAccess);root.addEventListener('rkbo-admin-disconnected',syncAccess);
+ root.addEventListener('rkbo-admin-connected',creatorConnected);root.addEventListener('rkbo-admin-disconnected',syncAccess);
  syncAccess();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

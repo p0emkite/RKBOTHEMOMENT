@@ -67,7 +67,7 @@ async function ensureSeasonArtwork(season){
   let cards;
   if(season===60)cards=(root.RKBOSeason?.builtin?.()||[]).map(p=>({...p}));
   else{
-   const response=await fetch("./data/seasons/"+season+".json",{cache:"force-cache"});
+   const response=await window.RKBOData.fetch("./data/seasons/"+season+".json",{cache:"force-cache"});
    if(!response.ok)throw Error("Season card file unavailable: "+season);
    const body=await response.json();
    cards=(Array.isArray(body)?body:body.players||[]).map(p=>({...p}));
@@ -245,7 +245,7 @@ async function rouletteSameGradePool(winner){
   const specialKind=rouletteSpecialKinds[winner.grade];
   if(specialKind){
    try{
-    const res=await fetch("./data/special-cards.json",{cache:"force-cache"});
+    const res=await window.RKBOData.fetch("./data/special-cards.json",{cache:"force-cache"});
     if(res.ok){
      const manifest=await res.json();
      seasons=[...new Set((manifest.cards||[]).filter(x=>x.kind===specialKind).map(x=>Number(x.season)))];

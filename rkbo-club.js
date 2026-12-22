@@ -30,7 +30,7 @@ async function playerNames(seasons){
    let list;
    if(n===60)list=(root.RKBOSeason?.builtin?.()||[]).map(p=>({...p}));
    else{
-    const r=await fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
+    const r=await window.RKBOData.fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
     if(!r.ok)continue;
     const d=await r.json();list=(Array.isArray(d)?d:d.players||[]).map(p=>({...p}));
    }

@@ -70,7 +70,7 @@ async function loadArt(season){
   let players;
   if(season===60)players=(root.RKBOSeason?.builtin?.()||[]).map(p=>({...p}));
   else{
-   const response=await fetch("./data/seasons/"+season+".json",{cache:"force-cache"});
+   const response=await window.RKBOData.fetch("./data/seasons/"+season+".json",{cache:"force-cache"});
    if(!response.ok)throw Error("카드 데이터 확인 실패");
    const payload=await response.json();
    players=(Array.isArray(payload)?payload:payload.players||[]).map(p=>({...p}));

@@ -1,7 +1,7 @@
 
 'use strict';
 const ALL_PLAYERS=window.RKBOAutoPlayers, ROSTER=window.RKBOAutoRoster, EMBED={};
-let PLAYERS=[], pendingConfig=null, starting=false;
+let PLAYERS=[], pendingConfig=null, starting=false, imageMetadata={};
 const byId=Object.fromEntries(ALL_PLAYERS.map(p=>[p.id,p]));const $=s=>document.getElementById(s);const rnd=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const isNum=x=>typeof x==='number'&&Number.isFinite(x);let uid=1;
 const COSTS={'브론즈':1,'실버':2,'골드':3,'코랄':4,'다이아몬드':5};const COLORS=['','#ad836d','#b6c0d2','#dec05c','#ec947c','#84d8ea'];
 const TEAMS={DOO:{name:'두산',color:'#557db9',icon:'DOO',desc:'활력: 최대 체력 증가'},HAN:{name:'한화',color:'#fa8b4e',icon:'HAN',desc:'불꽃: 기본 공격 피해 증가'},KIA:{name:'KIA',color:'#ef7376',icon:'KIA',desc:'맹공: 공격 피해 증가'},LG:{name:'LG',color:'#ed89ab',icon:'LG',desc:'기동: 공격 속도 증가'},LOT:{name:'롯데',color:'#54a7ba',icon:'LOT',desc:'결속: 방어력 증가'},NC:{name:'NC',color:'#d4bd74',icon:'NC',desc:'통찰: 시작 에너지 증가'},SAM:{name:'삼성',color:'#76a7f1',icon:'SAM',desc:'질주: 공격 속도 증가'},SSG:{name:'SSG',color:'#e05b61',icon:'SSG',desc:'집중: 치명타 확률 증가'}};
@@ -18,7 +18,7 @@ let COSTPOOL=[];const XP={2:3,3:5,4:8,5:11,6:15,7:20,8:26};
 const SHOP_ODDS={2:[80,20,0,0,0],3:[67,28,5,0,0],4:[46,35,17,2,0],5:[31,35,25,8,1],6:[22,29,29,16,4],7:[15,23,30,24,8],8:[11,17,29,30,13],9:[8,13,25,34,20]};
 let s, frameId=0, lastTs=0, combat=null, toastTimer, audioCtx=null, soundOn=true, imageCache=new Map(), logs=[],scoutId=null,scoutPinned=false,hoverTrait=null,dragUid=null,promoted=new Map(),fusionRuns=[],fusionRaf=0,fusionHidden=new Set(),fusionSerial=0;
 function esc(str){return String(str??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
-function photoURL(p,branch=false){if(!p.image)return '';if(EMBED[p.id])return EMBED[p.id];return (branch?'https://raw.githubusercontent.com/p0emkite/RKBOTHEMOMENT/'+(p.imageCommit||'main')+'/':'../')+p.image.split('/').map(encodeURIComponent).join('/')}
+function photoURL(p,branch=false){const e=imageMetadata[p.id];if(e?.path){const stored=window.RKBOData.assetURL(e.path,e.commit,e.rev);if(stored)return stored;return 'https://raw.githubusercontent.com/p0emkite/RKBOTHEMOMENT/'+(/^[a-f0-9]{40}$/i.test(e.commit||'')?e.commit:'main')+'/'+e.path.split('/').map(encodeURIComponent).join('/')}if(!p.image)return '';if(EMBED[p.id])return EMBED[p.id];return (branch?'https://raw.githubusercontent.com/p0emkite/RKBOTHEMOMENT/'+(p.imageCommit||'main')+'/':'../')+p.image.split('/').map(encodeURIComponent).join('/')}
 function photoHTML(p){let url=photoURL(p);return `<span class="fback">${esc(p.name.slice(0,4))}</span>${url?`<img alt="" draggable="false" loading="eager" src="${esc(url)}" onerror="this.onerror=null;this.style.display='none'">`:''}`}
 function getImg(p){if(imageCache.has(p.id))return imageCache.get(p.id);let url=photoURL(p);if(!url){imageCache.set(p.id,null);return null}let im=new Image();im.src=url;im.onerror=()=>{if(!EMBED[p.id]&&im.src!==photoURL(p,true)){im.src=photoURL(p,true)}else{imageCache.set(p.id,null)}};imageCache.set(p.id,im);return im}
 function essential(p){let r=p.ratings||{};let get=(key,f=70)=>isNum(r[key])?r[key]:f;return p.type==='투수'?{pow:get('구위'),acc:get('제구'),def:get('피안타 억제'),speed:get('체력'),stamina:get('체력'),eye:get('피홈런 억제')}:{pow:get('파워'),acc:get('정확'),def:get('수비'),speed:get('주루'),stamina:get('수비'),eye:get('선구')}}
@@ -34,8 +34,9 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==
 async function startNew(force=false){
  if(starting)return;if(!force&&s&&s.round>1&&!confirm('현재 경기 진행을 종료하고 새 게임을 시작할까요?'))return;
  starting=true;document.querySelector('.app').inert=true;
- let config=pendingConfig;
- if(!config)try{const response=await fetch('../data/autochess-60.json',{cache:'no-store',signal:AbortSignal.timeout(4500)});if(response.ok)config=ROSTER.normalizeConfig(ALL_PLAYERS,await response.json())}catch(e){console.warn('[Auto Chess] published roster unavailable',e)}
+ let config=pendingConfig;pendingConfig=null;
+ try{const row=await window.RKBOData.publicRow('data/card-images.json');if(row){imageMetadata=JSON.parse(row.content).images||{};imageCache.clear()}}catch(e){console.warn('[Auto Chess] image metadata fallback',e)}
+ if(!config)try{const response=await window.RKBOData.fetch('../data/autochess-60.json',{cache:'no-store',signal:AbortSignal.timeout(4500)});if(response.ok)config=ROSTER.normalizeConfig(ALL_PLAYERS,await response.json())}catch(e){console.warn('[Auto Chess] published roster unavailable',e)}
  try{
  const ids=config?.mode==='fixed'?config.selectedIds:ROSTER.complete(ALL_PLAYERS);
  if(!ids)throw Error('80인 선수 풀을 구성하지 못했습니다.');

@@ -1,6 +1,6 @@
 /* RKBO special award cards: separate collectibles derived from verified season originals.
- * Definitions/asset metadata live in GitHub; no browser writes Supabase inventory or alters pack odds.
- * Admin save requires RKBOAdminBridge's verified GitHub Contents-write token.
+ * Definitions/asset metadata live in Supabase; no browser writes Supabase inventory or alters pack odds.
+ * Admin save requires a verified Google administrator.
  */
 (function(root){"use strict";
 const PATH="data/special-cards.json";
@@ -22,9 +22,10 @@ const q=id=>document.getElementById(id);
 const bridge=()=>root.RKBOAdminBridge;
 const fileURL=(path,commit,rev)=>{
  if(!path)return "";
+ const stored=root.RKBOData.assetURL(path,commit,rev);if(stored)return stored;
  const clean=String(path).split("/").map(encodeURIComponent).join("/");
  const pinned=/^[0-9a-f]{40}$/i.test(String(commit||""))?commit:"main";
- return "https://raw.githubusercontent.com/p0emkite/RKBO_Draft_and_CardArchive/"+pinned+"/"+clean+(rev?"?v="+encodeURIComponent(rev):"");
+ return "https://raw.githubusercontent.com/p0emkite/RKBOTHEMOMENT/"+pinned+"/"+clean+(rev?"?v="+encodeURIComponent(rev):"");
 };
 const sourcePath=code=>"assets/special-emblems/"+code+".webp";
 const bgPath=code=>"assets/special-backgrounds/"+code+".webp";
@@ -76,7 +77,7 @@ function addTo(plain,season){
 }
 async function load(){
  try{
-  const response=await fetch("./"+PATH+"?v="+Date.now(),{cache:"no-store"});
+  const response=await window.RKBOData.fetch("./"+PATH+"?v="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw Error("HTTP "+response.status);
   const data=await response.json();
   if(data.version!==1||!Array.isArray(data.cards)||!data.backgrounds||!data.emblems)
@@ -88,7 +89,7 @@ async function load(){
 function status(message){const el=q("rkbo-special-status");if(el)el.textContent=message}
 function editStatus(message){const el=q("rkbo-special-editor-status");if(el)el.textContent=message}
 async function saveManifest(next,message){
- const api=bridge();if(!api?.isAuthorized?.())throw Error("GitHub 관리자 인증이 필요합니다.");
+ const api=bridge();if(!api?.isAuthorized?.())throw Error("Google 관리자 인증이 필요합니다.");
  // Always merge against latest public repository state to avoid losing another admin's edits.
  const remote=await api.readJson(PATH);
  const current=remote?.data&&Array.isArray(remote.data.cards)?remote.data:{version:1,cards:[],backgrounds:{},emblems:{}};
@@ -126,7 +127,7 @@ async function setCard(base,code,enabled){
  if(base.specialKind)throw Error("특수카드가 아닌 원본 선수 카드를 선택하세요.");
  if(!root.confirm((enabled?"생성":"삭제")+": "+base.season+"차 "+base.name+" · "+TYPES[code].label+
   " 특수카드를 "+(enabled?"지정할까요? (원본 카드와 스탯은 유지됩니다.)":"도감에서 제거할까요?")))return;
- saving=true;editStatus("GitHub에 특수카드 지정 저장 중…");
+ saving=true;editStatus("Supabase에 특수카드 지정 저장 중…");
  try{
   await saveManifest(old=>{
    const cards=(old.cards||[]).filter(r=>!(r.baseId===base.id&&r.kind===code));
@@ -135,8 +136,8 @@ async function setCard(base,code,enabled){
   },"special "+code);
   let syncError=null;
   try{await syncSeasonPack(base.season)}
-  catch(error){syncError=error;console.warn("[RKBO specials] GitHub saved but Supabase pack sync failed",error)}
-  // The new card is already published in GitHub; server pack eligibility needs separate admin identity.
+  catch(error){syncError=error;console.warn("[RKBO specials] Supabase saved but Supabase pack sync failed",error)}
+  // The new card is already published in Supabase; server pack eligibility needs separate admin identity.
   root.RKBOSeason?.showPlayer?.(enabled?suffix(base.id,code):base.id);
   if(syncError)root.alert("특수카드는 도감에 저장되었지만 카드팩 동기화에 실패했어요. Google 계정이 Supabase 팩 관리자로 등록되어 있는지 확인하고 관리자 화면의 '특수카드 팩 동기화'를 실행해 주세요.\n"+syncError.message);
  }finally{saving=false}
@@ -183,10 +184,10 @@ async function compressed(file){
  return blob;
 }
 async function uploadOne(code,file,kind){
- const api=bridge();if(!api?.isAuthorized?.())throw Error("관리자 GitHub 토큰이 필요합니다.");
+ const api=bridge();if(!api?.isAuthorized?.())throw Error("Google 관리자 로그인이 필요합니다.");
  const blob=await compressed(file),path=kind==="emblems"?sourcePath(code):bgPath(code);
  const result=await api.uploadBinary(path,blob);
- if(!result?.commit?.sha)throw Error("GitHub 업로드 커밋이 없습니다.");
+ if(!result?.commit?.sha)throw Error("Supabase 업로드 커밋이 없습니다.");
  return {path,commit:result.commit.sha,rev:Date.now().toString(36)};
 }
 async function uploadEmblemZip(){
@@ -207,7 +208,7 @@ async function uploadEmblemZip(){
   upload[code]=await uploadOne(code,upload[code],"emblems");
  }
  await saveManifest(old=>({...old,emblems:{...old.emblems,...upload}}),"emblems");
- status("✓ 5개 엠블럼이 GitHub에 업로드되었고 카드 디자인에 적용됐습니다.");
+ status("✓ 5개 엠블럼이 Supabase에 업로드되었고 카드 디자인에 적용됐습니다.");
 }
 async function saveBackground(){
  const code=q("rkbo-special-kind")?.value,file=q("rkbo-special-background-file")?.files?.[0];
@@ -215,7 +216,7 @@ async function saveBackground(){
  const previous=cfg.backgrounds[code]||{};
  const hasOld=!!previous.path;
  if(!file&&!hasOld)throw Error("배경 이미지를 선택해 주세요.");
- status("특수카드 공통 배경 GitHub 저장 중…");
+ status("특수카드 공통 배경 Supabase 저장 중…");
  const image=file?await uploadOne(code,file,"backgrounds"):previous;
  const entry={...image,x:Number(q("rkbo-special-x")?.value||0),y:Number(q("rkbo-special-y")?.value||0),
   zoom:Number(q("rkbo-special-zoom")?.value||1),overlay:Number(q("rkbo-special-shade")?.value||0)};
@@ -249,9 +250,9 @@ function makePanel(){
  section.innerHTML='<hr><h2>🏆 특수카드 엠블럼 · 공통 배경</h2>'+
   '<p>신인왕(+5) · 드림/나눔 올스타(+3) · MVP(+5) · 베스트 릴리프(+5). 선수 지정은 선수 카드 상세창의 PLAYER EDIT 바로 아래에서 해주세요.</p>'+
   '<label>첨부된 5개 엠블럼 ZIP을 한 번에 등록<input type="file" id="rkbo-special-zip" accept=".zip,application/zip"></label>'+
-  '<div class="admin-actions"><button type="button" id="rkbo-special-zip-upload">🏅 특수카드 엠블럼 5종 GitHub 등록</button></div>'+
+  '<div class="admin-actions"><button type="button" id="rkbo-special-zip-upload">🏅 특수카드 엠블럼 5종 Supabase 등록</button></div>'+
   '<div class="rkbo-special-pack-sync"><h3>🎫 정규 시즌팩 · 특수카드 동기화</h3>'+
-  '<p>도감에 지정한 특수카드를 해당 차수의 서버 추첨 카드풀과 일치시킵니다. GitHub 관리자 토큰과 Supabase 팩 관리자 Google 로그인이 모두 필요합니다.</p>'+
+  '<p>도감에 지정한 특수카드를 해당 차수의 서버 추첨 카드풀과 일치시킵니다. Google 관리자 로그인 한 번으로 저장합니다.</p>'+
   '<label>동기화할 시즌<select id="rkbo-special-pack-season">'+Array.from({length:60},(_,i)=>60-i).map(n=>
    '<option value="'+n+'"'+(n===(root.RKBOSeason?.current?.()||60)?' selected':'')+'>'+n+'차</option>').join("")+'</select></label>'+
   '<button type="button" id="rkbo-special-pack-sync-btn">특수카드 팩 동기화</button></div>'+
@@ -264,7 +265,7 @@ function makePanel(){
   '<label>가로 위치<input type="range" id="rkbo-special-x" min="-100" max="100" value="0"></label>'+
   '<label>세로 위치<input type="range" id="rkbo-special-y" min="-100" max="100" value="0"></label>'+
   '<label>검은색 오버레이<input type="range" id="rkbo-special-shade" min="0" max="100" value="0"></label></div>'+
-  '<div class="admin-actions"><button type="button" id="rkbo-special-bg-save">배경 GitHub 저장</button>'+
+  '<div class="admin-actions"><button type="button" id="rkbo-special-bg-save">배경 Supabase 저장</button>'+
   '<button type="button" id="rkbo-special-bg-remove">배경 지정 해제</button></div>'+
   '<p id="rkbo-special-status" role="status">특수카드는 일반 5등급의 카드팩 확률과 별도로 관리됩니다.</p>';
  controls.append(section);

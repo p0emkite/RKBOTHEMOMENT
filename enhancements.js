@@ -1,15 +1,12 @@
-/* RKBO Card Archive · v0.3
+/* RKBO Card Archive · Google-only creator administration
    Standalone RKBO Card Archive.
    Public viewer: anonymous read-only.
-   Admin: ?admin=1 and an owner-owned GitHub fine-grained token. The token is kept
-   encrypted in IndexedDB only with user opt-in, never in localStorage or public GitHub data. */
+   Admin: verified Supabase Google user and server-side administrator membership. */
 (function(){
 'use strict';
 const OWNER='p0emkite', REPO='RKBOTHEMOMENT', BASE='';
-const API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
 const IMAGE_META=BASE+'data/card-images.json', IMPORT_META=BASE+'data/imports.json';
-const EDIT_MODE=new URLSearchParams(location.search).get('admin')==='1';
-let token='', authorized=false, activeEditor=null, busy=false;
+let authorized=false, adminUid=null, authEpoch=0, activeEditor=null, busy=false;
 let imgConfig={version:1,images:{}}, imported={version:1,files:[]};
 let previewCache={};
 let metaSha=null, importSha=null;
@@ -26,6 +23,7 @@ const imgSrc=path=>path?new URL('./'+safeFilePath(path),document.baseURI).href:'
 // not-yet-published Pages asset.
 const photoRemoteUrl=entry=>{
  if(!entry?.path)return '';
+ const storage=window.RKBOData?.assetURL(entry.path,entry.commit,entry.rev);if(storage)return storage;
  const revision=/^[0-9a-f]{40}$/i.test(String(entry.commit||''))?entry.commit:'main';
  const url=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${revision}/${safeFilePath(entry.path)}`;
  return url+(entry.rev?'?v='+encodeURIComponent(entry.rev):'');
@@ -115,28 +113,37 @@ function verifySavedPhoto(id,entry,localBlobUrl,attempt=0){
   const pending=previewCache[id],current=imgConfig.images?.[id];
   if(pending?.url!==localBlobUrl||current?.rev!==entry.rev||current?.path!==entry.path)return;
   delete previewCache[id];refresh();URL.revokeObjectURL(localBlobUrl);
-  setStatus('✓ '+id+' 이미지가 GitHub에 저장되었고 공개 사진 연결도 확인했습니다.');
+  setStatus('✓ '+id+' 이미지가 Supabase에 저장되었고 공개 사진 연결도 확인했습니다.');
  };
  probe.onerror=()=>{
   if(previewCache[id]?.url!==localBlobUrl)return;
   if(attempt<5)setTimeout(()=>verifySavedPhoto(id,entry,localBlobUrl,attempt+1),Math.min(3000*(attempt+1),12000));
-  else setStatus('✓ 사진과 배치는 GitHub에 저장됐습니다. 공개 이미지 연결 확인 전까지 현재 사진을 유지합니다.');
+  else setStatus('✓ 사진과 배치는 Supabase에 저장됐습니다. 공개 이미지 연결 확인 전까지 현재 사진을 유지합니다.');
  };
  probe.crossOrigin='anonymous';
  probe.src=photoRemoteUrl(entry);
 }
 
 async function gh(path,method='GET',data=null,sha=null){
- if(!token)throw new Error('GitHub 토큰이 없습니다.');
- const url=API+path.split('/').map(encodeURIComponent).join('/');
- const options={method,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'}};
- if(data!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify({message:`RKBO card archive: ${path.split('/').pop()} update`,content:data,branch:'main',...(sha?{sha}:{} )})}
- const res=await fetch(url,options);let payload=null;try{payload=await res.json()}catch(e){}
- if(!res.ok){if(res.status===404&&method==='GET')return null;throw new Error(`GitHub ${res.status}: ${payload?.message||res.statusText}`)}return payload;
+ if(!authorized)throw Error('관리자 Google 로그인이 필요합니다.');
+ if(method==='GET'){
+  if(path.startsWith('assets/'))return null;
+  const f=await window.RKBOData.readText(path);return f.content===null?null:{sha:f.sha,content:encode64(f.content)};
+ }
+ if(method==='PUT'){
+  if(path.startsWith('assets/')){
+   const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+   return window.RKBOData.uploadBinary(path,new Blob([bytes],{type:'image/webp'}));
+  }
+  return window.RKBOData.writeText(path,decode64(data),sha);
+ }
+ throw Error('지원하지 않는 저장 요청');
 }
-async function readJson(path){const file=await gh(path);if(!file)return {sha:null,data:null};if(!file.content)throw Error('파일 응답에 데이터가 없습니다.');return {sha:file.sha,data:JSON.parse(decode64(file.content))}}
-async function putJson(path,data,sha){return gh(path,'PUT',encode64(JSON.stringify(data,null,2)+'\n'),sha)}
+async function readJson(path){if(!authorized)throw Error('관리자 Google 로그인이 필요합니다.');return window.RKBOData.readJson(path)}
+async function putJson(path,data,sha){if(!authorized)throw Error('관리자 Google 로그인이 필요합니다.');return window.RKBOData.writeJson(path,data,sha)}
 async function loadPublished(){
+ try{const updated=await window.RKBOData.publicRow(IMAGE_META);if(updated){const data=JSON.parse(updated.content);if(data?.images){imgConfig=data;refresh();return}}}catch(e){console.warn('[RTM data] image metadata fallback',e)}
+
  // The public (token-free) GitHub Contents API reads the current main file;
  // Pages deploys and raw/main CDN responses can temporarily be stale.
  const candidates=[
@@ -154,50 +161,41 @@ async function loadPublished(){
   }catch(error){console.warn('[RKBO public photo metadata]',url,error)}
  }
 }
-// Owner repo permissions do not prove that this specific PAT has Contents: write.
-// An unreferenced Git blob confirms the grant without modifying main or player data.
-async function verifyTokenCanWrite(raw){
- const response=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/git/blobs`,{
-  method:'POST',
-  headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+raw,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
-  body:JSON.stringify({content:'RKBO Card Archive token write permission check',encoding:'utf-8'})
- });
- let body={};try{body=await response.json()}catch{}
- if(response.ok&&body.sha)return true;
- if(response.status===401)throw Error('토큰이 만료되었거나 유효하지 않습니다. 새 토큰을 발급해 주세요.');
- const msg=String(body.message||response.statusText||'').slice(0,260);
- if(response.status===403||response.status===404){
-  if(/rate limit/i.test(msg)||response.headers.get('x-ratelimit-remaining')==='0')throw Error('GitHub API 요청 제한에 걸렸습니다. 잠시 후 다시 시도해 주세요. ('+msg+')');
-  throw Error('이 토큰에는 해당 저장소의 실제 쓰기 권한이 없습니다 (HTTP '+response.status+'). GitHub 토큰 설정에서 RKBOTHEMOMENT 저장소를 선택하고 Contents → Read and write를 허용한 새 토큰으로 다시 연결해 주세요. GitHub 응답: '+msg);
- }
- throw Error('쓰기 권한 검사 실패 (HTTP '+response.status+'): '+msg);
+function disconnect(){
+ const was=authorized;authorized=false;adminUid=null;authEpoch++;window.RKBOData?.clearVersions();
+ if(q('admin-open'))q('admin-open').hidden=true;
+ if(q('admin-controls'))q('admin-controls').hidden=true;
+ if(q('admin-drawer'))q('admin-drawer').hidden=true;
+ if(activeEditor)closeEditor();
+ document.querySelector('#rkbo-meta-editor')?.remove();document.querySelector('#rkbo-special-editor')?.remove();
+ if(was){refresh();window.dispatchEvent(new Event('rkbo-admin-disconnected'))}
 }
-async function connect(){
- const raw=q('admin-token').value.trim();if(!raw){setStatus('토큰을 입력하세요.');return}
- setStatus('GitHub 계정과 저장소 쓰기 권한을 확인하고 있습니다…');
+async function checkAdmin(){
+ const seq=++authEpoch;
  try{
- const googleUid=await window.RKBOAdminVault.googleUserId();
- const response=await fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+raw,'Accept':'application/vnd.github+json'}});
- if(!response.ok)throw Error('토큰 인증 실패 ('+response.status+')');
- const user=await response.json();if(String(user.login).toLowerCase()!==OWNER.toLowerCase())throw Error('제작자 계정('+OWNER+')만 관리자 모드를 사용할 수 있습니다.');
- const check=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`,{headers:{'Authorization':'Bearer '+raw,'Accept':'application/vnd.github+json'}});
- if(!check.ok)throw Error('저장소 접근 거부 ('+check.status+'). 토큰의 저장소 범위를 확인하세요.');
- const repo=await check.json();if(!repo.permissions?.push)throw Error('GitHub 계정에 해당 저장소의 쓰기 권한이 없습니다.');
- setStatus('GitHub 토큰의 실제 Contents 쓰기 권한을 검사하고 있습니다…');
- await verifyTokenCanWrite(raw);
- if(googleUid!==await window.RKBOAdminVault.googleUserId())throw Error('Google 계정이 변경되었습니다. 다시 로그인해 주시기 바랍니다.');
- token=raw;q('admin-token').value='';authorized=true;window.RKBOAdminVault.bind(googleUid);
- let syncWarning='';
- try{await syncAll(true)}catch(e){syncWarning=' · 도감 동기화 실패: '+e.message;console.warn('[RTM admin sync]',e)}
- if(!authorized||token!==raw)return;
- q('admin-controls').hidden=false;q('admin-login').hidden=true;q('admin-open').hidden=false;refresh();window.dispatchEvent(new Event('rkbo-admin-connected'));
- try{if(q('admin-remember')?.checked)await window.RKBOAdminVault.remember(raw,googleUid);
- else await window.RKBOAdminVault.forget()}catch(e){console.warn('[TRT admin vault] Could not persist token',e)}
- setStatus(`✓ ${user.login} 연결 완료. GitHub Contents 쓰기 권한까지 확인했습니다. 카드 사진과 자료를 main에 저장할 수 있습니다.${syncWarning}`)
- }catch(e){token='';authorized=false;window.RKBOAdminVault?.unbind();q('admin-login').hidden=false;q('admin-controls').hidden=true;setStatus('연결 실패: '+e.message)}
+  const c=await window.RKBOOnline.getClient(),{data,error}=await c.auth.getUser();
+  const user=data?.user;
+  if(seq!==authEpoch)return;
+  if(error||!user||user.is_anonymous||user.app_metadata?.provider!=='google'){disconnect();return}
+  const verified=await c.rpc('rkbo_is_rtm_admin');
+  if(seq!==authEpoch)return;
+  if(verified.error||verified.data!==true){disconnect();return}
+  const changed=!authorized||adminUid!==user.id;authorized=true;adminUid=user.id;
+  q('admin-open').hidden=false;q('admin-controls').hidden=false;
+  if(changed){refresh();window.dispatchEvent(new Event('rkbo-admin-connected'));setStatus('✓ Google 관리자 권한 확인 완료.');
+   try{await syncAll(true)}catch(e){setStatus('관리자 인증 완료 · 자료 동기화 실패: '+e.message)}}
+ }catch(e){if(seq===authEpoch){disconnect();console.warn('[RTM admin] 권한 확인 실패',e.message)}}
+}
+async function watchAdmin(){
+ try{const c=await window.RKBOOnline.getClient();
+  c.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(adminUid&&session?.user?.id!==adminUid))disconnect();if(event!=='SIGNED_OUT')setTimeout(checkAdmin,0)});
+  await checkAdmin();
+ }catch(e){console.warn('[RTM admin]',e.message)}
+ // The former PAT vault is intentionally removed; no credential is read or transferred.
+ try{window.indexedDB?.deleteDatabase('rkbo-trt-admin-vault-v1')}catch{}
 }
 async function syncAll(show=false){
- if(!token)return;
+ if(!authorized)return;
  const [imgs,files]=await Promise.all([readJson(IMAGE_META),readJson(IMPORT_META)]);
  if(imgs.data&&typeof imgs.data.images==='object')imgConfig=imgs.data;
  if(files.data&&Array.isArray(files.data.files))imported=files.data;
@@ -210,11 +208,11 @@ for(const [id,item] of Object.entries(previewCache)){
  else if(item?.url?.startsWith('blob:'))URL.revokeObjectURL(item.url);
 }
 previewCache=preserved;renderImports();renderImageList();refresh();
- if(show)setStatus('✓ GitHub의 카드 이미지 설정 및 파일 목록을 동기화했습니다.');
+ if(show)setStatus('✓ Supabase의 카드 이미지 설정 및 파일 목록을 동기화했습니다.');
  await window.RKBOTeamBackground?.reload?.().catch(error=>console.warn('[RKBO team background sync]',error));
  await window.RKBOSeason?.reload?.().catch(e=>setStatus('시즌 목록 새로고침 실패: '+e.message));renderRegisteredSeasons();
 }
-function renderImageList(){const el=q('admin-image-list'),count=q('admin-image-count');const entries=Object.entries(imgConfig.images||{});if(count)count.textContent=entries.length+'명 등록';if(!el)return;el.innerHTML=entries.length?entries.map(([id,v])=>`<div style="padding:4px 0;border-bottom:1px solid #2d4358">${h(id)} · ${h(v.path||'미등록')}</div>`).join(''):'아직 GitHub에 저장된 선수 이미지가 없습니다.';}
+function renderImageList(){const el=q('admin-image-list'),count=q('admin-image-count');const entries=Object.entries(imgConfig.images||{});if(count)count.textContent=entries.length+'명 등록';if(!el)return;el.innerHTML=entries.length?entries.map(([id,v])=>`<div style="padding:4px 0;border-bottom:1px solid #2d4358">${h(id)} · ${h(v.path||'미등록')}</div>`).join(''):'아직 Supabase에 저장된 선수 이미지가 없습니다.';}
 function renderImports(){const container=q('admin-file-list');if(!container)return;container.innerHTML=imported.files.length?imported.files.slice().reverse().map(x=>`<div style="padding:5px 0;border-bottom:1px solid #253b50">${h(x.name)} · ${(x.size/1024/1024).toFixed(2)} MB · ${h(x.kind)} · ${x.chunks?.length||0}개 조각</div>`).join(''):'저장된 추가 원본 파일이 없습니다.'}
 function chooseFile(){q('photo-file').click()}
 async function imageToWebp(file){if(!file.type.startsWith('image/'))throw Error('이미지 파일만 선택할 수 있습니다.');
@@ -262,17 +260,17 @@ function renderEditor(){const e=activeEditor;if(!e)return;const src=editorImageS
  }
  if(src){const head=stage.querySelector('.headshot'),old=head?.querySelector('.player-photo,.player-pose');if(old){const img=document.createElement('img');img.className='player-photo';img.src=src;img.alt='선수 사진 카드 미리보기';img.draggable=false;old.replaceWith(img)}}
  updateEditorTransform();
- q('editor-photo-status').textContent=e.blob?'새 이미지 선택됨 · 도감에 적용하거나 GitHub에 저장할 수 있습니다.':e.inherited?'현재는 일반 카드 사진을 사용 중이에요. 특수카드 전용 사진을 새로 업로드해 주세요.':src?'실제 카드 배치를 편집하고 있습니다.':'기본 실루엣을 표시 중입니다.';
+ q('editor-photo-status').textContent=e.blob?'새 이미지 선택됨 · 도감에 적용하거나 Supabase에 저장할 수 있습니다.':e.inherited?'현재는 일반 카드 사진을 사용 중이에요. 특수카드 전용 사진을 새로 업로드해 주세요.':src?'실제 카드 배치를 편집하고 있습니다.':'기본 실루엣을 표시 중입니다.';
 }
 function applyPreview(){if(!activeEditor)return;const e=activeEditor,src=editorImageSource(e);
  if(!src){delete previewCache[e.p.id];refresh();q('editor-photo-status').textContent='등록 이미지가 없어 기본 실루엣으로 표시합니다.';return}
  const old=previewCache[e.p.id];if(old?.url&&old.url.startsWith('blob:')&&old.url!==src)URL.revokeObjectURL(old.url);
  previewCache[e.p.id]={path:e.entry.path||'',rev:e.entry.rev||'',x:clamp(Number(e.entry.x)||0,-150,150),y:clamp(Number(e.entry.y)||0,-150,150),zoom:clamp(Number(e.entry.zoom)||1,.3,5),fit:photoFit(e.entry),url:src,blob:e.blob||null};
- refresh();q('editor-photo-status').textContent='✓ 이 카드에만 미리보기 적용했습니다. 다른 방문자와 공유하려면 GitHub 저장을 누르세요.';
+ refresh();q('editor-photo-status').textContent='✓ 이 카드에만 미리보기 적용했습니다. 다른 방문자와 공유하려면 Supabase 저장을 누르세요.';
 }
 function closeEditor(){if(activeEditor?.url&&activeEditor.url.startsWith('blob:')&&previewCache[activeEditor.p.id]?.url!==activeEditor.url)URL.revokeObjectURL(activeEditor.url);activeEditor=null;q('photo-editor-bg').hidden=true;document.body.style.overflow=q('modal')&&!q('modal').hidden?'hidden':''}
 async function saveImage(reset=false){if(!authorized||busy||!activeEditor)return;
- const e=activeEditor;busy=true;q('editor-save').disabled=true;q('editor-photo-status').textContent='GitHub에 저장 중…';
+ const e=activeEditor;busy=true;q('editor-save').disabled=true;q('editor-photo-status').textContent='Supabase에 저장 중…';
  try{
  let path=e.entry.path||'';let rev=e.entry.rev||'';
  let imageCommit=e.entry.commit||imgConfig.images?.[e.p.id]?.commit||'';
@@ -284,7 +282,7 @@ async function saveImage(reset=false){if(!authorized||busy||!activeEditor)return
   const arr=new Uint8Array(await e.blob.arrayBuffer());
   const before=await gh(BASE+path);
   const uploaded=await gh(BASE+path,'PUT',base64bytes(arr),before?.sha||null);
-  // GitHub image-content write returns the immutable commit containing the file.
+  // Storage upload returns a versioned public image pointer.
   imageCommit=uploaded?.commit?.sha||'';
   imageBlobSha=uploaded?.content?.sha||'';
   rev=Date.now().toString(36);
@@ -304,7 +302,7 @@ async function saveImage(reset=false){if(!authorized||busy||!activeEditor)return
   if(localURL&&oldCache?.url!==localURL)URL.revokeObjectURL(localURL);
   e.url=null;
  }else if(localURL){
-  // Do not destroy the displayed image before the GitHub CDN accepts it.
+  // Preserve local preview while the public image loads.
   if(oldCache?.url?.startsWith('blob:')&&oldCache.url!==localURL)URL.revokeObjectURL(oldCache.url);
   previewCache[id]={...latest.images[id],url:localURL,blob:e.blob||null};
  }else{
@@ -312,7 +310,7 @@ async function saveImage(reset=false){if(!authorized||busy||!activeEditor)return
   if(oldCache?.url?.startsWith('blob:'))URL.revokeObjectURL(oldCache.url);
  }
  refresh();closeEditor();renderImageList();
- setStatus('✓ '+e.p.name+' 사진과 배치를 GitHub에 저장했습니다. 공개 주소 연결을 확인합니다.');
+ setStatus('✓ '+e.p.name+' 사진과 배치를 Supabase에 저장했습니다. 공개 주소 연결을 확인합니다.');
  if(localURL&&!reset)verifySavedPhoto(id,latest.images[id],localURL);
  }catch(err){q('editor-photo-status').textContent='저장 실패: '+err.message}
  finally{busy=false;q('editor-save').disabled=false}
@@ -328,10 +326,10 @@ async function importFiles(){if(!authorized||busy)return;const fileList=Array.fr
   const paths=[],step=700*1024,total=Math.ceil(file.size/step);
   if(!total)throw Error('빈 파일은 업로드할 수 없습니다.');
   for(let i=0;i<total;i++){
-   // GitHub Contents API is used in small chunks for archives >1 MB.
+   // Split original archives into manageable chunks.
    const path=`${BASE}imports/${kind}/${fileId}/${String(i+1).padStart(3,'0')}.b64`;
    const slice=new Uint8Array(await file.slice(i*step,Math.min(file.size,(i+1)*step)).arrayBuffer());
-   // Contents API body includes base64 of the UTF-8 base64 string.
+   // Existing archive format stores a base64 text chunk.
    await gh(path,'PUT',encode64(base64bytes(slice)),null);paths.push(path);
    setStatus(`업로드 중: ${file.name} (${i+1}/${total} 조각)\n이 창을 닫거나 새로고침하지 마세요.`);
   }
@@ -339,8 +337,8 @@ async function importFiles(){if(!authorized||busy)return;const fileList=Array.fr
   latest.files.push({id:fileId,name:safeName,originalName:file.name,kind,size:file.size,mime:file.type||'application/octet-stream',chunks:paths,format:'base64-chunks',chunkBytes:step,uploadedAt:new Date().toISOString()});
   await putJson(IMPORT_META,latest,curr.sha);imported=latest;importSha=null;renderImports();
  }
- q('import-files').value='';setStatus('✓ 파일이 GitHub에 업로드되었습니다. 원본 보관 단계이며 시즌 카드 자동 생성/반영은 아직 지원하지 않습니다.');
- }catch(e){setStatus('업로드 실패: '+e.message+'\n중단된 업로드 조각은 GitHub에서 정리해야 할 수 있습니다.')}
+ q('import-files').value='';setStatus('✓ 파일이 Supabase에 업로드되었습니다. 원본 보관 단계이며 시즌 카드 자동 생성/반영은 아직 지원하지 않습니다.');
+ }catch(e){setStatus('업로드 실패: '+e.message+'\n중단된 업로드 조각은 Supabase에서 정리해야 할 수 있습니다.')}
  finally{busy=false;q('upload-import').disabled=false}
 }
 
@@ -364,7 +362,7 @@ async function registerSeasonCards(){
   if(!Array.isArray(players)||!players.length)throw Error('시즌 검증 기능을 불러오지 못했습니다.');
   const path='data/seasons/'+season+'.json';
   const before=await readJson(path);
-  await putJson(path,{season,players},before.sha);
+
   // Only publish in the selector after the real card file was successfully uploaded.
   const current=await readJson('data/seasons.json');
   const manifest=current.data||{version:1,seasons:[{season:60,file:null,count:211,source:'embedded'}]};
@@ -374,29 +372,29 @@ async function registerSeasonCards(){
   if(index>=0)manifest.seasons[index]=item;else manifest.seasons.push(item);
   if(!manifest.seasons.some(x=>Number(x.season)===60))manifest.seasons.push({season:60,file:null,count:211,source:'embedded'});
   manifest.seasons.sort((a,b)=>Number(b.season)-Number(a.season));
-  await putJson('data/seasons.json',manifest,current.sha);
-  await window.RKBOSeason.reload();renderRegisteredSeasons();
+  await publishBatch([{path,content:JSON.stringify({season,players},null,2)+'\n'},{path:'data/seasons.json',content:JSON.stringify(manifest,null,2)+'\n'}],'시즌 카드 등록');
+  await window.RKBOSeason.reload();await window.RKBOSeason.refreshSeason(season);renderRegisteredSeasons();
   q('season-register-file').value='';
-  setStatus('✓ '+season+'차 시즌 '+players.length+'장 등록 완료! 이제 상단 시즌 선택창에 표시됩니다. (카드 파일 및 시즌 목록 GitHub 동기화 완료)');
+  setStatus('✓ '+season+'차 시즌 '+players.length+'장 등록 완료! 이제 상단 시즌 선택창에 표시됩니다. (카드 파일 및 시즌 목록 Supabase 동기화 완료)');
  }catch(error){setStatus('시즌 등록 실패: '+error.message+' (파일/스탯을 확인하세요)')}
  finally{busy=false;q('season-register').disabled=false}
 }
 
-function initAdmin(force=false){if((!EDIT_MODE&&!force)||q('admin-open'))return;
- const b=document.createElement('button');b.id='admin-open';b.className='admin-open';b.type='button';b.textContent='⚙ 제작자 모드';b.hidden=!EDIT_MODE;document.querySelector('.nav-right')?.append(b);
+function initAdmin(){if(q('admin-open'))return;
+ const b=document.createElement('button');b.id='admin-open';b.className='admin-open';b.type='button';b.textContent='⚙ 제작자 모드';b.hidden=true;document.querySelector('.nav-right')?.append(b);
  const drawer=document.createElement('aside');drawer.id='admin-drawer';drawer.className='admin-drawer';drawer.hidden=true;drawer.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>⚙ RKBO 카드 도감 관리자</h2><button type="button" id="admin-close">닫기 ×</button></div>
- <p>선수 카드 이미지, 이미지 배치 설정, HHRecord·시즌 원본 파일을 GitHub에 저장합니다.</p>
- <div id="admin-login"><label for="admin-token">GitHub Fine-grained Personal Access Token</label><input id="admin-token" type="password" autocomplete="off" placeholder="github_pat_…"><label style="display:flex;align-items:center;gap:7px;margin:10px 0"><input id="admin-remember" type="checkbox" checked> 같은 Google 계정에서 자동 연결 (이 기기에만 저장)</label><div class="admin-actions"><button type="button" class="primary" id="admin-connect">GitHub 연결</button></div><div class="warning">자동 연결을 선택하면 이 기기의 암호화된 브라우저 저장소에 토큰이 보관됩니다. 공용 기기에서는 선택하지 말고 이용 후 연결을 해제해 주시기 바랍니다. ${OWNER}/${REPO} 저장소의 <b>Contents → Read and write</b> 권한이 필요합니다.<div style="margin-top:8px"><a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer">GitHub 토큰 설정 열기 ↗</a> · Repository access: <b>Only select repositories</b> → <b>RKBOTHEMOMENT</b> → Repository permissions: <b>Contents: Read and write</b></div></div></div>
- <div id="admin-controls" hidden><div class="admin-actions"><button id="admin-sync" type="button">↻ GitHub 전체 동기화</button><button id="admin-logout" type="button">연결 해제</button></div><hr><h2>시즌 카드 등록·공개</h2><p>원본 HTML·XLS·HHRecord 보관과 달리, 이 메뉴는 <b>선수별 카드 스탯·OVR이 포함된 JSON</b>을 검증해 시즌을 실제 도감에 등록합니다. 등록된 시즌만 공개 선택 목록에 나타납니다.</p><label for="season-register-number">등록할 시즌</label><input type="number" id="season-register-number" min="1" max="999" step="1" value="59" placeholder="예: 59"><label for="season-register-file">시즌 카드 JSON 파일</label><input type="file" id="season-register-file" accept=".json,application/json"><div class="admin-actions"><button id="season-register" type="button" class="primary">새 시즌 카드 등록 · GitHub 저장</button></div><p class="warning">파일 형식: {season:59,players:[...]} 또는 카드 배열. 선수마다 시즌별 고유 ID·구단·포지션·스탯·OVR·능력치가 필요합니다. HTML/XLS/HHRecord를 업로드하는 것만으로는 카드가 자동 생성되지 않습니다.</p><div id="admin-season-list" class="admin-file-list"></div><hr><h2>선수 카드 이미지 저장소 <span id="admin-image-count">0명 등록</span></h2><p>사진은 카드의 ✎ 편집에서 업로드하고, 배치를 적용한 후 GitHub에 저장합니다. 아래 목록과 도감은 같은 이미지 데이터를 사용합니다.</p><div id="admin-image-list" class="admin-file-list"></div><div class="admin-actions"><button type="button" id="admin-image-sync">↻ 카드 이미지 동기화</button></div><hr><h2>시즌·HHRecord 자료 첨부</h2><p>확장자 .html/.htm/.xls/.xlsx/.csv/.zip/.json 등. 선택한 자료는 GitHub에 원본 보관만 되며, 선수 카드 데이터 자동 반영은 다음 단계입니다.</p><label for="import-kind">자료 종류</label><select id="import-kind"><option value="season">다른 시즌 개인 성적</option><option value="hhrecord">HHRecord</option><option value="other">기타 데이터</option></select><label for="import-files">추가 파일 선택</label><input type="file" id="import-files" multiple accept=".html,.htm,.xls,.xlsx,.csv,.zip,.json,.txt"><div class="admin-actions"><button class="primary" id="upload-import" type="button">선택 파일 GitHub 저장</button></div><div class="warning">주의: 공개 GitHub 저장소이므로 업로드한 자료도 공개될 수 있습니다. 저작권·개인정보를 확인하세요.</div><h2 style="margin-top:15px">업로드 내역</h2><div id="admin-file-list" class="admin-file-list"></div><div class="warning" style="margin-top:10px">선수 사진은 <code>assets/cards/</code>, 이미지 배치 정보는 <code>data/card-images.json</code>에 저장되어 함께 연동됩니다.</div></div><hr><div class="admin-status" id="admin-status">토큰으로 제작자 인증한 후 편집할 수 있습니다.</div>`;
+ <p>선수 카드 이미지, 이미지 배치 설정, HHRecord·시즌 원본 파일을 Supabase에 저장합니다.</p>
+
+ <div id="admin-controls" hidden><div class="admin-actions"><button id="admin-sync" type="button">↻ 전체 자료 동기화</button><button id="admin-logout" type="button">Google 로그아웃</button></div><hr><h2>시즌 카드 등록·공개</h2><p>원본 HTML·XLS·HHRecord 보관과 달리, 이 메뉴는 <b>선수별 카드 스탯·OVR이 포함된 JSON</b>을 검증해 시즌을 실제 도감에 등록합니다. 등록된 시즌만 공개 선택 목록에 나타납니다.</p><label for="season-register-number">등록할 시즌</label><input type="number" id="season-register-number" min="1" max="999" step="1" value="59" placeholder="예: 59"><label for="season-register-file">시즌 카드 JSON 파일</label><input type="file" id="season-register-file" accept=".json,application/json"><div class="admin-actions"><button id="season-register" type="button" class="primary">새 시즌 카드 등록 · Supabase 저장</button></div><p class="warning">파일 형식: {season:59,players:[...]} 또는 카드 배열. 선수마다 시즌별 고유 ID·구단·포지션·스탯·OVR·능력치가 필요합니다. HTML/XLS/HHRecord를 업로드하는 것만으로는 카드가 자동 생성되지 않습니다.</p><div id="admin-season-list" class="admin-file-list"></div><hr><h2>선수 카드 이미지 저장소 <span id="admin-image-count">0명 등록</span></h2><p>사진은 카드의 ✎ 편집에서 업로드하고, 배치를 적용한 후 Supabase에 저장합니다. 아래 목록과 도감은 같은 이미지 데이터를 사용합니다.</p><div id="admin-image-list" class="admin-file-list"></div><div class="admin-actions"><button type="button" id="admin-image-sync">↻ 카드 이미지 동기화</button></div><hr><h2>시즌·HHRecord 자료 첨부</h2><p>확장자 .html/.htm/.xls/.xlsx/.csv/.zip/.json 등. 선택한 자료는 관리자 저장소에 원본 보관만 되며, 선수 카드 데이터 자동 반영은 다음 단계입니다.</p><label for="import-kind">자료 종류</label><select id="import-kind"><option value="season">다른 시즌 개인 성적</option><option value="hhrecord">HHRecord</option><option value="other">기타 데이터</option></select><label for="import-files">추가 파일 선택</label><input type="file" id="import-files" multiple accept=".html,.htm,.xls,.xlsx,.csv,.zip,.json,.txt"><div class="admin-actions"><button class="primary" id="upload-import" type="button">선택 파일 Supabase 저장</button></div><div class="warning">주의: 공개 Supabase 저장소이므로 업로드한 자료도 공개될 수 있습니다. 저작권·개인정보를 확인하세요.</div><h2 style="margin-top:15px">업로드 내역</h2><div id="admin-file-list" class="admin-file-list"></div><div class="warning" style="margin-top:10px">선수 사진은 <code>assets/cards/</code>, 이미지 배치 정보는 <code>data/card-images.json</code>에 저장되어 함께 연동됩니다.</div></div><hr><div class="admin-status" id="admin-status">Google 관리자 권한을 확인하는 중입니다.</div>`;
  document.body.append(drawer);
  const overlay=document.createElement('div');overlay.id='photo-editor-bg';overlay.className='photo-editor-bg';overlay.hidden=true;
- overlay.innerHTML=`<div class="photo-editor" role="dialog" aria-modal="true" aria-label="선수 카드 사진 편집"><div class="editor-head"><h2 id="editor-title">카드 사진 편집</h2><button id="editor-close" type="button">닫기 ×</button></div><p>사진은 기본적으로 원본 전체를 표시합니다. 원하는 경우에만 '영역 채우기'를 선택하면 일부가 잘릴 수 있습니다. 도감과 750×1050 PNG 저장에 같은 배치가 사용됩니다.</p><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"><div class="editor-actions"><button id="editor-cutout" type="button">✨ AI 누끼</button></div><div class="editor-row editor-fit-row"><label for="editor-fit">표시 방식</label><select id="editor-fit" aria-label="사진 표시 방식"><option value="contain">원본 전체 보기 (잘림 없음)</option><option value="cover">영역 채우기 (일부 잘림)</option></select></div><div class="editor-stage" id="editor-stage"></div><div class="editor-row"><label for="editor-zoom">크기 <span id="editor-scale-label">100%</span></label><input type="range" id="editor-zoom" min="0.3" max="5" value="1" step="0.01"></div><div class="editor-actions"><button id="editor-center" type="button">위치·크기 초기화</button><button id="editor-apply" type="button">도감에 즉시 적용</button><button id="editor-reset" type="button">사진 삭제(기본 실루엣)</button><button class="primary" id="editor-save" type="button">GitHub에 사진·위치 저장</button></div><p id="editor-photo-status" aria-live="polite">등록 이미지 없음</p></div>`;
+ overlay.innerHTML=`<div class="photo-editor" role="dialog" aria-modal="true" aria-label="선수 카드 사진 편집"><div class="editor-head"><h2 id="editor-title">카드 사진 편집</h2><button id="editor-close" type="button">닫기 ×</button></div><p>사진은 기본적으로 원본 전체를 표시합니다. 원하는 경우에만 '영역 채우기'를 선택하면 일부가 잘릴 수 있습니다. 도감과 750×1050 PNG 저장에 같은 배치가 사용됩니다.</p><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"><div class="editor-actions"><button id="editor-cutout" type="button">✨ AI 누끼</button></div><div class="editor-row editor-fit-row"><label for="editor-fit">표시 방식</label><select id="editor-fit" aria-label="사진 표시 방식"><option value="contain">원본 전체 보기 (잘림 없음)</option><option value="cover">영역 채우기 (일부 잘림)</option></select></div><div class="editor-stage" id="editor-stage"></div><div class="editor-row"><label for="editor-zoom">크기 <span id="editor-scale-label">100%</span></label><input type="range" id="editor-zoom" min="0.3" max="5" value="1" step="0.01"></div><div class="editor-actions"><button id="editor-center" type="button">위치·크기 초기화</button><button id="editor-apply" type="button">도감에 즉시 적용</button><button id="editor-reset" type="button">사진 삭제(기본 실루엣)</button><button class="primary" id="editor-save" type="button">Supabase에 사진·위치 저장</button></div><p id="editor-photo-status" aria-live="polite">등록 이미지 없음</p></div>`;
  document.body.append(overlay);
  b.addEventListener('click',()=>{drawer.hidden=!drawer.hidden});q('admin-close').addEventListener('click',()=>drawer.hidden=true);
- q('admin-connect').addEventListener('click',connect);q('admin-token').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});
+ 
  q('admin-sync').addEventListener('click',()=>syncAll(true).catch(e=>setStatus('동기화 실패: '+e.message)));
  q('admin-image-sync').addEventListener('click',()=>syncAll(true).catch(e=>setStatus('이미지 동기화 실패: '+e.message)));
- q('admin-logout').addEventListener('click',async()=>{window.RKBOAdminBridge.disconnect();await window.RKBOAdminVault.forget().catch(e=>console.warn('[TRT admin vault]',e));setStatus('제작자 연결과 이 기기에 저장된 인증 정보가 해제되었습니다.')});
+ q('admin-logout').addEventListener('click',async()=>{const c=await window.RKBOOnline.getClient();const {error}=await c.auth.signOut();if(error){setStatus(error.message);return}disconnect()});
  q('upload-import').addEventListener('click',importFiles);
  q('season-register').addEventListener('click',registerSeasonCards);renderRegisteredSeasons();
  q('editor-close').addEventListener('click',closeEditor);
@@ -404,7 +402,7 @@ function initAdmin(force=false){if((!EDIT_MODE&&!force)||q('admin-open'))return;
  q('editor-save').addEventListener('click',()=>saveImage(false));
  q('editor-reset').addEventListener('click',()=>{if(confirm('선수의 등록 사진을 삭제하고 기본 실루엣으로 되돌릴까요?'))saveImage(true)});
  q('editor-center').addEventListener('click',()=>{if(!activeEditor)return;Object.assign(activeEditor.entry,{x:0,y:0,zoom:1,fit:'contain'});renderEditor()});
- q('editor-cutout').addEventListener('click',async()=>{const e=activeEditor,btn=q('editor-cutout');if(!e||btn.disabled)return;const src=e.blob||await (async()=>{const url=editorImageSource(e);if(!url)throw Error('먼저 선수 사진을 선택해 주세요.');const response=await fetch(url);if(!response.ok)throw Error('기존 사진을 불러오지 못했습니다. 파일을 다시 선택해 주세요.');return response.blob()})();btn.disabled=true;try{q('editor-photo-status').textContent='AI 누끼 모델 준비 중… 최초 실행은 다운로드가 필요합니다.';const mod=await import('https://esm.sh/@imgly/background-removal@1.5.6');const config={model:'isnet',output:{format:'image/png',quality:1},progress:(key,current,total)=>{if(activeEditor===e)q('editor-photo-status').textContent='AI 누끼 처리 중 '+Math.round(current/Math.max(1,total)*100)+'%';}};let result;if(typeof navigator!=='undefined'&&navigator.gpu){try{result=await mod.removeBackground(src,{...config,device:'gpu'})}catch(err){console.warn('WebGPU 누끼 실패, CPU 재시도',err);q('editor-photo-status').textContent='GPU 처리 실패, CPU로 재시도 중…';result=await mod.removeBackground(src,{...config,device:'cpu'})}}else result=await mod.removeBackground(src,{...config,device:'cpu'});if(activeEditor!==e)return;const blob=await imageToWebp(result);if(e.url?.startsWith('blob:')&&previewCache[e.p.id]?.url!==e.url)URL.revokeObjectURL(e.url);e.blob=blob;e.url=imgUrlFromBlob(blob);renderEditor();q('editor-photo-status').textContent='✓ AI 누끼 적용 완료 · 도감에 즉시 적용 또는 GitHub 저장을 눌러 주세요.'}catch(err){console.error(err);if(activeEditor===e)q('editor-photo-status').textContent='AI 누끼 실패: '+err.message}finally{btn.disabled=false}});
+ q('editor-cutout').addEventListener('click',async()=>{const e=activeEditor,btn=q('editor-cutout');if(!e||btn.disabled)return;const src=e.blob||await (async()=>{const url=editorImageSource(e);if(!url)throw Error('먼저 선수 사진을 선택해 주세요.');const response=await fetch(url);if(!response.ok)throw Error('기존 사진을 불러오지 못했습니다. 파일을 다시 선택해 주세요.');return response.blob()})();btn.disabled=true;try{q('editor-photo-status').textContent='AI 누끼 모델 준비 중… 최초 실행은 다운로드가 필요합니다.';const mod=await import('https://esm.sh/@imgly/background-removal@1.5.6');const config={model:'isnet',output:{format:'image/png',quality:1},progress:(key,current,total)=>{if(activeEditor===e)q('editor-photo-status').textContent='AI 누끼 처리 중 '+Math.round(current/Math.max(1,total)*100)+'%';}};let result;if(typeof navigator!=='undefined'&&navigator.gpu){try{result=await mod.removeBackground(src,{...config,device:'gpu'})}catch(err){console.warn('WebGPU 누끼 실패, CPU 재시도',err);q('editor-photo-status').textContent='GPU 처리 실패, CPU로 재시도 중…';result=await mod.removeBackground(src,{...config,device:'cpu'})}}else result=await mod.removeBackground(src,{...config,device:'cpu'});if(activeEditor!==e)return;const blob=await imageToWebp(result);if(e.url?.startsWith('blob:')&&previewCache[e.p.id]?.url!==e.url)URL.revokeObjectURL(e.url);e.blob=blob;e.url=imgUrlFromBlob(blob);renderEditor();q('editor-photo-status').textContent='✓ AI 누끼 적용 완료 · 도감에 즉시 적용 또는 Supabase 저장을 눌러 주세요.'}catch(err){console.error(err);if(activeEditor===e)q('editor-photo-status').textContent='AI 누끼 실패: '+err.message}finally{btn.disabled=false}});
  q('photo-file').addEventListener('change',async e=>{if(!activeEditor||!e.target.files[0])return;
  try{const blob=await imageToWebp(e.target.files[0]);if(activeEditor.url?.startsWith('blob:')&&previewCache[activeEditor.p.id]?.url!==activeEditor.url)URL.revokeObjectURL(activeEditor.url);activeEditor.blob=blob;activeEditor.url=imgUrlFromBlob(blob);Object.assign(activeEditor.entry,{x:0,y:0,zoom:1,fit:'contain'});renderEditor()}
  catch(err){q('editor-photo-status').textContent=err.message}});
@@ -419,65 +417,20 @@ function initAdmin(force=false){if((!EDIT_MODE&&!force)||q('admin-open'))return;
  overlay.addEventListener('click',e=>{if(e.target===overlay)closeEditor()});
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&activeEditor)closeEditor()});
 }
-// For the admin-only historical importer. The token never leaves this closure.
-async function publishGitBatch(entries,message,onProgress){
- if(!authorized||!token)throw Error('관리자 GitHub 인증이 필요합니다.');
- if(!Array.isArray(entries)||!entries.length||entries.length>240)throw Error('업로드 파일 수 범위 오류');
- const API_BASE=`https://api.github.com/repos/${OWNER}/${REPO}`;
- async function api(path,method='GET',body=null){
-  let last;
-  for(let retry=0;retry<3;retry++){
-   const options={method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'}};
-   if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body)}
-   let response,payload;try{response=await fetch(API_BASE+path,options);payload=await response.json()}catch(e){last=e;if(retry<2){await new Promise(r=>setTimeout(r,600*(retry+1)));continue}throw e}
-   if(response.ok)return payload;
-   last=Error(`GitHub ${response.status}: ${payload?.message||response.statusText}`);
-   if(response.status===403){if(/rate limit/i.test(payload?.message||'')&&retry<2){await new Promise(r=>setTimeout(r,1000*(retry+1)));continue}throw Error('GitHub 403 ('+method+' '+path+'): '+String(payload?.message||'접근 거부').slice(0,220)+'\n토큰의 저장소 선택 범위와 Contents: Read and write 권한을 확인하고, 관리자 화면에서 연결 해제 → 새 토큰 연결을 해주세요.')}
-   if(![429,502,503,504].includes(response.status)||retry===2)throw last;
-   await new Promise(r=>setTimeout(r,900*(retry+1)));
-  }
-  throw last;
- }
- const start=await api('/git/ref/heads/main');const parent=start.object.sha;
- const base=await api('/git/commits/'+parent);const baseTree=base.tree.sha;
- const paths=new Set();for(const file of entries){
-  if(!file||typeof file.path!=='string'||!/^[a-zA-Z0-9가-힣_./-]+$/.test(file.path)||file.path.startsWith('/')||file.path.includes('..')||paths.has(file.path))throw Error('안전하지 않거나 중복된 GitHub 파일 경로: '+file?.path);
-  if(typeof file.content!=='string')throw Error(file.path+': UTF-8 텍스트가 아닙니다.');paths.add(file.path);
- }
- let finished=0;const total=entries.length+3,blobs=[];
- const concurrency=Math.min(3,entries.length),state={index:0};
- async function worker(){while(state.index<entries.length){
-  const i=state.index++,file=entries[i];
-  const blob=await api('/git/blobs','POST',{content:file.content,encoding:'utf-8'});
-  blobs[i]={path:file.path,mode:'100644',type:'blob',sha:blob.sha};
-  onProgress?.({completed:++finished,total,message:'업로드: '+file.path});
- }}
- await Promise.all(Array.from({length:concurrency},worker));
- const tree=await api('/git/trees','POST',{base_tree:baseTree,tree:blobs});onProgress?.({completed:++finished,total,message:'시즌 목록과 원본 파일 묶는 중…'});
- const commit=await api('/git/commits','POST',{message,tree:tree.sha,parents:[parent]});onProgress?.({completed:++finished,total,message:'GitHub 커밋 완료, 브랜치에 적용 중…'});
- await api('/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});onProgress?.({completed:++finished,total,message:'GitHub main 브랜치 적용 완료'});
- return commit.sha;
+// Shared authenticated data publishing bridge.
+async function publishBatch(entries,message,onProgress){
+ if(!authorized)throw Error('관리자 Google 로그인이 필요합니다.');
+ return window.RKBOData.publishBatch(entries,message,onProgress);
 }
 window.RKBOAdminBridge={
- isAuthorized:()=>authorized&&!!token,
- // Lazily create the original credential drawer on normal RTM URLs. This grants no permission.
- prepareAuth:()=>{initAdmin(true);return !!q('admin-token')},
- openAuth:()=>{initAdmin(true);if(q('admin-drawer'))q('admin-drawer').hidden=false;if(!authorized)q('admin-token')?.focus();},
- closeAuth:()=>{if(q('admin-drawer'))q('admin-drawer').hidden=true;},
- disconnect:()=>{token='';authorized=false;window.RKBOAdminVault?.unbind();if(q('admin-login'))q('admin-login').hidden=false;if(q('admin-controls'))q('admin-controls').hidden=true;if(q('admin-open'))q('admin-open').hidden=!EDIT_MODE;refresh();window.dispatchEvent(new Event('rkbo-admin-disconnected'));},
- readJson:(path)=>{if(!authorized)throw Error('GitHub 인증 필요');return readJson(path)},
- readText:async(path)=>{if(!authorized)throw Error('GitHub 인증 필요');const file=await gh(path);return {sha:file?.sha||null,content:file?.content?decode64(file.content):null}},
- writeJson:(path,data,sha)=>{if(!authorized)throw Error('GitHub 인증 필요');return putJson(path,data,sha)},
- uploadBinary:async(path,blob)=>{
-  if(!authorized||!token)throw Error('GitHub 인증 필요');
-  if(!/^assets\/(?:team-backgrounds\/[A-Z]{2,3}\.webp|special-backgrounds\/(?:ROY|DREAM|NANUM|MVP|RELIEF)\.webp|special-emblems\/(?:ROY|DREAM|NANUM|MVP|RELIEF)\.webp)$/.test(path))throw Error('허용되지 않은 배경/엠블럼 경로입니다.');
-  const before=await gh(path);
-  const data=new Uint8Array(await blob.arrayBuffer());
-  if(data.byteLength>3*1024*1024)throw Error('구단 배경 이미지 용량이 3MB를 초과했습니다.');
-  return gh(path,'PUT',base64bytes(data),before?.sha||null);
- },
- publishBatch:publishGitBatch
+ isAuthorized:()=>authorized,
+ openAuth:()=>{if(authorized){q('admin-drawer').hidden=false}else window.RKBOOnline?.open?.('account')},
+ closeAuth:()=>{if(q('admin-drawer'))q('admin-drawer').hidden=true},
+ disconnect,
+ readJson,readText:async(path)=>{if(!authorized)throw Error('관리자 Google 로그인이 필요합니다.');return window.RKBOData.readText(path)},
+ writeJson:putJson,
+ uploadBinary:async(path,blob)=>{if(!authorized)throw Error('관리자 Google 로그인이 필요합니다.');return window.RKBOData.uploadBinary(path,blob)},
+ publishBatch
 };
-
-document.addEventListener('DOMContentLoaded',()=>{initAdmin();loadPublished()});
+document.addEventListener('DOMContentLoaded',()=>{initAdmin();loadPublished();watchAdmin()});
 })();

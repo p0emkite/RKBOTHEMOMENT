@@ -1,5 +1,5 @@
 /* RKBO season data editor: uploads 8/10-team personal stats, HHRecord, final fielding TXT.
- * The integrated XLS is OPTIONAL. Save verified changes and original ZIPs to GitHub in one batch.
+ * The integrated XLS is OPTIONAL. Save verified changes and original ZIPs to Supabase in one batch.
  */
 (function(root){"use strict";
 const q=id=>document.getElementById(id);
@@ -45,15 +45,8 @@ function personalToWorkbook(source,season){
 }
 async function readExisting(season){
  const api=bridge();
- if(!api?.isAuthorized())throw Error("먼저 관리자 토큰으로 GitHub에 연결해 주세요.");
- if(season===60){
-  const remote=await api.readText("index.html");
-  if(!remote?.content)throw Error("GitHub의 60차 내장 카드 파일을 읽을 수 없습니다.");
-  const open='<script id="data" type="application/json">',close='</script>';
-  const i=remote.content.indexOf(open),j=remote.content.indexOf(close,i+open.length);
-  if(i<0||j<0)throw Error("60차 카드 데이터 위치를 찾지 못했습니다.");
-  return {players:JSON.parse(remote.content.slice(i+open.length,j)),original:remote.content,open,close,i,j,source:"embedded"};
- }
+ if(!api?.isAuthorized())throw Error("관리자 Google 계정으로 로그인해 주세요.");
+
  const file=await api.readJson("data/seasons/"+season+".json");
  if(!file?.data)return null;
  const source=file.data;
@@ -76,7 +69,7 @@ async function analyze(){
  toggle(true);prepared=null;q("rkbo-supp-save").hidden=true;
  try{
   const inputs=await gatherInputs(),{season,personal,hh,defense}=inputs;
-  info(season+"차의 GitHub 카드 데이터를 확인 중…");
+  info(season+"차의 Supabase 카드 데이터를 확인 중…");
   let existing=await readExisting(season),personalSource=null,identity=null;
   let cards=existing?JSON.parse(JSON.stringify(existing.players)):null,created=false;
   if(personal){
@@ -122,7 +115,7 @@ async function analyze(){
    if(!hhReport.htmlPages)throw Error("HHRecord ZIP에 읽을 수 있는 HTML 기록 페이지가 없습니다.");
   }
   const report=[
-   "✓ "+season+"차 자료 분석 완료 · "+(created?"개인 성적에서 신규 카드 생성":"기존 GitHub 카드 활용")+" · 카드 "+cards.length+"장",
+   "✓ "+season+"차 자료 분석 완료 · "+(created?"개인 성적에서 신규 카드 생성":"기존 Supabase 카드 활용")+" · 카드 "+cards.length+"장",
    "타자 "+cards.filter(x=>x.type==="타자").length+"명 / 투수 "+cards.filter(x=>x.type==="투수").length+"명",
    personalSource?"개인 성적: "+personalSource.teamCount+"개 구단 · 1군 기록 "+personalSource.rows.length+"행": "개인 성적: 미선택 (기존 시즌 타격/투구 기록 유지)",
    identity?"개인 기록 매칭 "+identity.matched+"명 · 당시 소속 변경 "+identity.teamsChanged.length+"명 · 이름 차이 "+identity.namesChanged.length+"명 · 미일치 "+identity.unmatched.length+"건":"개인 성적 소속팀 교정: 없음",
@@ -131,10 +124,10 @@ async function analyze(){
    finalResult?.report.unmatched.length?"최종 수비 미일치 카드 "+finalResult.report.unmatched.length+"명: "+finalResult.report.unmatched.slice(0,8).map(x=>x.name).join(", "):"",
    hhReport?"HHRecord: HTML "+hhReport.htmlPages+"개 · 투표표 "+hhReport.glovePages+"개 · 최종 TXT 대조 "+hhReport.corroborated+"건 / 차이 "+hhReport.disagree+"건":"HHRecord: 미선택",
    ...(hhReport?.notes||[]),
-   "원본 파일은 GitHub에 보관하고, 수비가 재산정되면 타자 OVR·등급·순위까지 함께 갱신합니다.",
+   "원본 파일은 Supabase에 보관하고, 수비가 재산정되면 타자 OVR·등급·순위까지 함께 갱신합니다.",
    "통합 엑셀은 필요하지 않습니다. 미확인 선수 기록이나 투수 원점수는 임의로 변경하지 않습니다.",
    finalResult?.changes?.length?"변경 예시: "+finalResult.changes.filter(x=>x.previousDefense!==x.defense||x.previousOVR!==x.ovr).slice(0,8).map(x=>x.name+" 수비 "+(x.previousDefense??"—")+"→"+(x.defense??"—")+" / OVR "+x.previousOVR+"→"+x.ovr).join(" · "):"",
-   "미리보기를 확인한 뒤 [GitHub에 적용]을 눌러야 실제로 반영됩니다."
+   "미리보기를 확인한 뒤 [Supabase에 적용]을 눌러야 실제로 반영됩니다."
   ].filter(Boolean).join("\n");
   prepared={inputs,existing,created,cards,identity,fielding,finalResult,hhReport,personalSource};
   info(report);q("rkbo-supp-save").hidden=false;
@@ -147,11 +140,11 @@ function encodeChunk(bytes){
 async function save(){
  if(working||!prepared)return;
  const b=bridge();
- if(!b?.isAuthorized()){info("GitHub 관리자 토큰을 연결해 주세요.");return}
+ if(!b?.isAuthorized()){info("관리자 Google 계정으로 로그인해 주세요.");return}
  toggle(true);
  try{
   const work=prepared,now=new Date().toISOString(),{season,personal,hh,defense}=work.inputs;
-  info(season+"차 최신 GitHub 시즌 데이터와 연결 상태를 검증 중…");
+  info(season+"차 최신 Supabase 시즌 데이터와 연결 상태를 검증 중…");
   const curr=await readExisting(season);
   if(Boolean(curr)!==Boolean(work.existing))throw Error("분석 이후 시즌 등록 상태가 달라졌습니다. 다시 분석해 주세요.");
   if(curr&&JSON.stringify(curr.players)!==JSON.stringify(work.existing.players))throw Error("다른 수정으로 시즌 카드가 변경됐습니다. 새로 분석해 주세요.");
@@ -188,10 +181,8 @@ async function save(){
   };
   batch.push({path:"data/season-supplements/"+season+"-audit.json",content:JSON.stringify(audit,null,2)+"\n"});
   if(season===60){
-   if(!curr||curr.source!=="embedded")throw Error("60차 내장 데이터가 없습니다.");
-   const embedded=JSON.stringify(work.cards);
-   const changed=curr.original.slice(0,curr.i+curr.open.length)+embedded+curr.original.slice(curr.j);
-   batch.push({path:"index.html",content:changed});
+   if(!curr)throw Error("60차 게시 자료가 없습니다.");
+   batch.push({path:"data/seasons/60.json",content:JSON.stringify({...curr.original,season,players:work.cards,metadata:{...curr.original.metadata,supplementalUpdatedAt:now,supplementalSources:files.map(([kind])=>kind),...(work.finalResult?{defenseModel:"fielding-83-17-v2"}:{})}},null,2)+"\n"});
    if(work.finalResult){
     const d=work.finalResult;
     batch.push({path:"data/season60-defense-audit.json",content:JSON.stringify({version:3,summary:{
@@ -222,16 +213,16 @@ async function save(){
   manifest.seasons.sort((a,b)=>Number(b.season)-Number(a.season));
   batch.push({path:"data/seasons.json",content:JSON.stringify(manifest,null,2)+"\n"});
   batch.push({path:"data/imports.json",content:JSON.stringify(imports,null,2)+"\n"});
-  if(batch.length>240)throw Error("원본 파일이 너무 커서 GitHub 파일 조각이 240개를 넘었습니다. 파일을 나눠 올려 주세요.");
+  if(batch.length>240)throw Error("원본 파일이 너무 커서 Supabase 파일 조각이 240개를 넘었습니다. 파일을 나눠 올려 주세요.");
   const commit=await b.publishBatch(batch,"Process and publish RKBO season "+season+" supplements without a master XLS",
-    status=>info("GitHub 동기화 "+status.completed+"/"+status.total+"\n"+(status.message||"")));
+    status=>info("Supabase 동기화 "+status.completed+"/"+status.total+"\n"+(status.message||"")));
   prepared=null;q("rkbo-supp-save").hidden=true;
-  try{await root.RKBOSeason?.reload?.();if(season!==60)await root.RKBOSeason?.refreshSeason?.(season)}catch(error){console.warn("Reload newly published season when Pages syncs",error)}
-  info("✓ "+season+"차 자료 "+files.length+"종 · 선수 카드 "+work.cards.length+"장 · GitHub 저장 완료!\n"+
+  try{await root.RKBOSeason?.reload?.();await root.RKBOSeason?.refreshSeason?.(season)}catch(error){console.warn("Reload newly published season when Pages syncs",error)}
+  info("✓ "+season+"차 자료 "+files.length+"종 · 선수 카드 "+work.cards.length+"장 · Supabase 저장 완료!\n"+
     (work.finalResult?"수비 "+work.finalResult.report.updated+"명 · OVR "+work.finalResult.report.ovrChanged+"명 변경\n":"기존 수비/OVR 유지 · 원본 자료 보관\n")+
-    "커밋 "+commit.slice(0,12)+"\n"+season+"차 카드의 변경 내용은 새로고침 후 확인해 주세요. GitHub Pages 배포 직후에는 잠깐 이전 내용이 보일 수 있습니다.");
+    "커밋 "+commit.slice(0,12)+"\n"+season+"차 카드의 변경 내용은 새로고침 후 확인해 주세요. 게시 후 새 게임 및 새로고침에 반영됩니다.");
   root.dispatchEvent(new Event("rkbo-season-ready"));
- }catch(error){console.error("[RKBO supplement publishing]",error);info("GitHub 저장 실패: "+error.message+"\n원본 카드 변경 여부를 저장소에서 확인해 주세요.")}
+ }catch(error){console.error("[RKBO supplement publishing]",error);info("Supabase 저장 실패: "+error.message+"\n원본 카드 변경 여부를 저장소에서 확인해 주세요.")}
  finally{toggle(false)}
 }
 function init(){
@@ -244,7 +235,7 @@ function init(){
  '<label for="rkbo-supp-hh">③ HHRecord ZIP (선택 · 원본 및 순위표 대조)</label><input id="rkbo-supp-hh" type="file" accept=".zip,application/zip">'+
  '<label for="rkbo-supp-defense">④ 최종 수비 기록 TXT / TSV / CSV (선택 · 수비 및 OVR 산정)</label><input id="rkbo-supp-defense" type="file" accept=".txt,.tsv,.csv,text/plain,text/tab-separated-values,text/csv">'+
  '<div class="admin-actions"><button type="button" class="primary" id="rkbo-supp-analyze">시즌 자료 분석 · 능력치 미리보기</button>'+
- '<button type="button" id="rkbo-supp-save" hidden>검증 결과 GitHub에 적용 · 원본 보관</button></div>'+
+ '<button type="button" id="rkbo-supp-save" hidden>검증 결과 Supabase에 적용 · 원본 보관</button></div>'+
  '<pre class="rkbo-auto-report" id="rkbo-supp-status" aria-live="polite">최종 수비 기록이 있는 선수는 새 점수와 OVR·등급·순위를 계산하고, 수비 출장 0경기는 50점으로 처리합니다. 최종 TXT가 없으면 확인할 수 없는 수비 기록을 추정하지 않습니다.</pre>'+
  '<p class="warning">개인 성적 ZIP은 1군만 반영하고 AA·AAA는 제외합니다. 최종 TXT와 HHRecord의 기록이 다르면 최종 TXT가 우선합니다. 저장 전 미리보기 결과를 확인하세요.</p>';
  const old=q("rkbo-auto-import");if(old)old.before(panel);else controls.prepend(panel);

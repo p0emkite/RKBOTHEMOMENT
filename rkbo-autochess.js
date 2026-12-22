@@ -1,4 +1,4 @@
-/* RTM Auto Chess launch + creator-only roster publishing. Uses the existing authenticated GitHub bridge. */
+/* RTM Auto Chess launch + creator-only roster publishing. Uses the existing authenticated Supabase bridge. */
 (function(root){
 'use strict';
 const R=root.RKBOAutoRoster,P=root.RKBOAutoPlayers,PATH='data/autochess-60.json';
@@ -6,14 +6,14 @@ if(!R||!Array.isArray(P))return;
 const TEAM_NAMES=Object.fromEntries(P.map(p=>[p.team,p.teamLabel]));
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const canManage=()=>root.RKBOAdminBridge?.isAuthorized?.()===true;
-let dialog,frame,admin,nav,selected=new Set(),team='DOO',grade='',query='',only=false,sha=null,ready=false,busy=false,dirty=false,epoch=0,published=null,resumeAfterAuth=false;
+let dialog,frame,admin,nav,selected=new Set(),team='DOO',grade='',query='',only=false,sha=null,ready=false,busy=false,dirty=false,epoch=0,published=null;
 const q=id=>dialog.querySelector('#'+id);
 const tone=(n,target)=>n===target?'complete':n>target?'over':'missing';
 const delta=(n,t)=>n===t?'완료':n>t?(n-t)+'명 초과':(t-n)+'명 부족';
 function status(message,error=false){q('rac-status').textContent=message;q('rac-status').classList.toggle('error',error)}
 function syncAccess(){
- const allowed=canManage();q('rac-manage').hidden=!allowed||!admin.hidden;q('rac-connect').hidden=allowed||!admin.hidden;
- if(!allowed&&!admin.hidden){epoch++;ready=false;busy=false;dirty=false;selected.clear();admin.hidden=true;frame.hidden=false;frame.inert=false;q('rac-connect').hidden=false;q('rac-close').focus()}
+ const allowed=canManage();q('rac-manage').hidden=!allowed||!admin.hidden;
+ if(!allowed&&!admin.hidden){epoch++;ready=false;busy=false;dirty=false;selected.clear();admin.hidden=true;frame.hidden=false;frame.inert=false;q('rac-close').focus()}
 }
 function render(){
  if(!canManage()||admin.hidden)return;
@@ -36,7 +36,7 @@ function render(){
 }
 async function load(){
  if(!canManage()||busy)return;
- const token=++epoch;busy=true;ready=false;status('GitHub에서 현재 게시 명단을 불러오는 중…');render();
+ const token=++epoch;busy=true;ready=false;status('Supabase에서 현재 게시 명단을 불러오는 중…');render();
  try{
   const result=await root.RKBOAdminBridge.readJson(PATH);
   if(token!==epoch||!canManage())return;
@@ -53,15 +53,15 @@ async function save(mode){
  const data=R.normalizeConfig(P,{version:1,season:60,mode,selectedIds:ids});
  if(!data){status('전체 80명, 각 구단 및 코스트 조건을 확인하세요.',true);return}
  if(!confirm(mode==='fixed'?'선발한 80명을 모든 회원의 새 게임에 게시할까요?':'관리자 고정 명단을 해제하고 매 경기 자동 선발로 전환할까요?'))return;
- const token=++epoch;busy=true;status('GitHub에 게시 중…');render();
+ const token=++epoch;busy=true;status('Supabase에 게시 중…');render();
  try{
-  // The bridge uses the verified creator PAT and optimistic file SHA. No token is passed to the game.
+  // The bridge checks the Google user and optimistic data revision on the server.
   const result=await root.RKBOAdminBridge.writeJson(PATH,data,sha);
   if(token!==epoch||!canManage())return;
   if(!result?.content?.sha)throw Error('게시 응답에서 파일 버전을 확인하지 못했습니다.');
   sha=result.content.sha;published=data;selected=new Set(data.selectedIds);dirty=false;
   frame.contentWindow?.postMessage({type:'rkbo-autochess-roster',config:data},location.origin);
-  status('✓ 게시 완료. 현재 진행 중인 게임은 유지되며 새 게임부터 적용됩니다. 다른 회원은 RTM 배포 갱신 후 적용됩니다.');
+  status('✓ 게시 완료. 현재 진행 중인 게임은 유지되며 새 게임부터 적용됩니다. 다른 회원도 새 게임에서 최신 명단을 불러옵니다.');
  }catch(e){if(token===epoch&&canManage())status('게시 실패: '+e.message+' · 최신 명단을 다시 불러온 뒤 재시도하세요.',true)}
  finally{if(token===epoch){busy=false;render()}}
 }
@@ -79,28 +79,17 @@ function closeGame(){
  dialog.close();frame.removeAttribute('src');nav.focus();
 }
 function openGame(){
- if(dialog.open)return;resumeAfterAuth=false;
- dialog.showModal();if(!frame.hasAttribute('src'))frame.src='./autochess/index.html?v=20261222-1';syncAccess();q('rac-close').focus();
+ if(dialog.open)return;
+ dialog.showModal();if(!frame.hasAttribute('src'))frame.src='./autochess/index.html?v=google-admin-1';syncAccess();q('rac-close').focus();
 }
-function connectCreator(){
- if(canManage()){openAdmin();return}
- const bridge=root.RKBOAdminBridge;
- if(typeof bridge?.openAuth!=='function'){
-  const url=new URL(location.href);url.searchParams.set('admin','1');location.href=url.href;return;
- }
- resumeAfterAuth=true;dialog.close();bridge.openAuth();
-}
-function creatorConnected(){
- syncAccess();if(!canManage()||!resumeAfterAuth)return;
- resumeAfterAuth=false;root.RKBOAdminBridge?.closeAuth?.();openGame();openAdmin();
-}
+function creatorConnected(){syncAccess()}
 function init(){
  if(document.getElementById('rac-launch'))return;
  nav=document.createElement('button');nav.type='button';nav.id='rac-launch';nav.className='rac-launch';nav.innerHTML='알토체스 <span>New!</span>';
  document.querySelector('.nav-right')?.prepend(nav);nav.addEventListener('click',openGame);
  dialog=document.createElement('dialog');dialog.className='rac-dialog';dialog.id='rac-dialog';dialog.setAttribute('aria-label','RKBO AUTO CHESS');
  dialog.innerHTML=`<div class="rac-shell">
- <header class="rac-head"><div class="rac-brand"><b>RKBO AUTO CHESS</b><span>60차 · 8개 구단</span></div><div class="rac-head-controls"><button id="rac-connect" type="button" title="검증된 제작자만 관리 가능">제작자 인증</button><button id="rac-manage" type="button" hidden>선수 선발 관리</button><button id="rac-close" type="button">RTM으로 나가기</button></div></header>
+ <header class="rac-head"><div class="rac-brand"><b>RKBO AUTO CHESS</b><span>60차 · 8개 구단</span></div><div class="rac-head-controls"><button id="rac-manage" type="button" hidden>선수 선발 관리</button><button id="rac-close" type="button">RTM으로 나가기</button></div></header>
  <iframe id="rac-frame" title="RKBO AUTO CHESS 게임" allow="autoplay" loading="lazy"></iframe>
  <section id="rac-admin" class="rac-admin" hidden aria-label="관리자 선수 선발 패널">
   <div class="rac-admin-top"><div><h2>60차 선수 선발</h2><p id="rac-public">게시 명단 확인 중</p></div><button id="rac-back" type="button">게임으로 돌아가기</button></div>
@@ -115,7 +104,7 @@ function init(){
  </section></div>`;
  document.body.append(dialog);frame=q('rac-frame');admin=q('rac-admin');
  dialog.addEventListener('cancel',e=>{e.preventDefault();closeGame()});
- q('rac-close').onclick=closeGame;q('rac-connect').onclick=connectCreator;q('rac-manage').onclick=openAdmin;q('rac-back').onclick=closeAdmin;
+ q('rac-close').onclick=closeGame;q('rac-manage').onclick=openAdmin;q('rac-back').onclick=closeAdmin;
  q('rac-search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};q('rac-grade').onchange=e=>{grade=e.target.value;render()};q('rac-only').onchange=e=>{only=e.target.checked;render()};
  q('rac-matrix').onclick=e=>{const t=e.target.closest('[data-team]');if(!canManage()||!t)return;team=t.dataset.team;render()};
  q('rac-players').onchange=e=>{if(!canManage()||!ready||busy||!e.target.matches('[data-player]'))return;const id=e.target.dataset.player;if(!P.some(p=>p.id===id))return;e.target.checked?selected.add(id):selected.delete(id);dirty=true;status('선발 편집 중 · 게시 전에는 회원 게임에 반영되지 않습니다.');render()};

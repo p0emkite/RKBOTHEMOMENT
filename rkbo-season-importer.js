@@ -1,6 +1,6 @@
 /* RKBO 1~60 Historical Import Manager
  * Client-only ingestion of old XLS, 8-team HTML ZIP, HHRecord ZIP.
- * Publishes historic cards + original file archive in one atomic GitHub commit.
+ * Publishes historic cards + original file archive in one atomic Supabase commit.
  */
 (function(root){'use strict';
 const q=id=>document.getElementById(id);
@@ -61,7 +61,7 @@ async function bufferBase64(bytes){ // source chunk is <= ~512KB. Avoid call sta
 async function publish(){if(locked)return;if(!evaluated){notify('먼저 파일 분석을 완료해 주세요.');return}
  const bridge=window.RKBOAdminBridge;
  if(!bridge?.isAuthorized?.()){
-  notify('GitHub 저장 권한이 필요합니다. 관리자 토큰을 먼저 연결해 주세요. 토큰을 다시 발급한다면 이 저장소에 Contents: Read and write 권한을 지정하세요.');return;
+  notify('Google 관리자 계정으로 로그인해 주세요.');return;
  }
  setDisabled(true);
  try{
@@ -113,17 +113,17 @@ async function publish(){if(locked)return;if(!evaluated){notify('먼저 파일 �
   importsData={...importsData,version:1,files:registeredFiles};
   entries.push({path:'data/imports.json',content:JSON.stringify(importsData,null,2)+'\n'});
   if(entries.length>240)throw Error('현재 선택한 자료의 업로드 조각이 240개를 초과합니다.');
-  notify(`GitHub 원자적 등록 시작 · 시즌 ${past.length}개 (원본 대조·확인된 시즌 ${protectedSeasons.size}개 유지) · 소스 ${archives.length}개 · 총 ${entries.length}개 Git 파일\n잠시 시간이 걸릴 수 있어요. 탭을 닫지 마세요.`);
+  notify(`Supabase 원자적 등록 시작 · 시즌 ${past.length}개 (원본 대조·확인된 시즌 ${protectedSeasons.size}개 유지) · 소스 ${archives.length}개 · 총 ${entries.length}개 자료\n잠시 시간이 걸릴 수 있어요. 탭을 닫지 마세요.`);
   const commit=await bridge.publishBatch(entries,'Register historic RKBO seasons (1~59) from statistics archives',({completed,total,message})=>{
-   notify(`GitHub 처리 중 ${completed}/${total}\n${message}\n페이지를 새로고침하지 마세요.`);
+   notify(`Supabase 처리 중 ${completed}/${total}\n${message}\n페이지를 새로고침하지 마세요.`);
   });
   await window.RKBOSeason?.reload?.();
   q('rkbo-auto-publish').hidden=true;
   q('rkbo-auto-success').hidden=false;
   const next=[...seasons.keys()].filter(x=>x!==60).sort((a,b)=>b-a)[0];
-  notify(`✓ ${past.length}개 시즌의 선수 카드와 원본 기록 ${archives.length}개 파일을 GitHub에 저장했습니다.\n커밋: ${commit.slice(0,12)}\n상단 시즌 선택 목록을 새로고침했습니다. ${next}차 시즌을 선택하여 확인해 주시기 바랍니다.`);
+  notify(`✓ ${past.length}개 시즌의 선수 카드와 원본 기록 ${archives.length}개 파일을 Supabase에 저장했습니다.\n커밋: ${commit.slice(0,12)}\n상단 시즌 선택 목록을 새로고침했습니다. ${next}차 시즌을 선택하여 확인해 주시기 바랍니다.`);
   window.dispatchEvent(new Event('rkbo-season-ready'));
- }catch(error){console.error(error);notify('GitHub 등록 실패: '+error.message+'\n토큰의 Contents: Read and write 권한, 저장소 선택 범위, GitHub API 할당량을 확인해 주세요. 원자적 커밋이 실패했다면 기존 시즌 목록은 변경되지 않습니다.')}
+ }catch(error){console.error(error);notify('Supabase 등록 실패: '+error.message+'\nGoogle 관리자 권한 및 네트워크 연결을 확인해 주세요. 원자적 커밋이 실패했다면 기존 시즌 목록은 변경되지 않습니다.')}
  finally{setDisabled(false)}
 }
 
@@ -145,7 +145,7 @@ async function analyzeHistorical(){
   reportHistorical(season+'차의 개인 성적표(TXT/HTML)를 분석하고 있어요…');
   const original=await RKBOSeasonIdentity.readTeamSource(file);
   const path='data/seasons/'+season+'.json';
-  const response=await fetch('./'+path+'?v='+Date.now(),{cache:'no-store'});
+  const response=await window.RKBOData.fetch('./'+path+'?v='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw Error(season+'차 선수 카드를 불러올 수 없습니다 ('+response.status+').');
   const data=await response.json();
   const audit=RKBOSeasonIdentity.compareSeason(data.players,original,season);
@@ -172,14 +172,14 @@ async function analyzeHistorical(){
 async function saveHistorical(){
  if(historicalBusy||!historicalAudit)return;
  const bridge=root.RKBOAdminBridge;
- if(!bridge?.isAuthorized?.()){reportHistorical('먼저 관리자 토큰으로 GitHub에 연결해 주세요.');return}
+ if(!bridge?.isAuthorized?.()){reportHistorical('관리자 Google 계정으로 로그인해 주세요.');return}
  const {season,file,original}=historicalAudit;
  toggleHistoricalBusy(true);
  try{
-  reportHistorical('GitHub의 최신 '+season+'차 카드와 다시 대조 중…');
+  reportHistorical('Supabase의 최신 '+season+'차 카드와 다시 대조 중…');
   const path='data/seasons/'+season+'.json';
   const snapshot=await bridge.readJson(path);
-  if(!snapshot.data?.players)throw Error('GitHub에서 시즌 카드 JSON을 가져오지 못했습니다.');
+  if(!snapshot.data?.players)throw Error('Supabase에서 시즌 카드 JSON을 가져오지 못했습니다.');
   const audit=RKBOSeasonIdentity.compareSeason(snapshot.data.players,original,season);
   if(!audit.matched)throw Error('성적이 일치하는 선수가 없습니다.');
   const unresolved=audit.unmatched.length+audit.ambiguous.length+audit.duplicates.length;
@@ -208,37 +208,38 @@ async function saveHistorical(){
   const imports=importFile.data||{version:1,files:[]};
   const originalBytes=new Uint8Array(await file.arrayBuffer());
   const sourcePath='imports/season-team-stats/'+season+'/'+Date.now().toString(36)+'-'+String(file.name).replace(/[^a-zA-Z0-9._-]/g,'_')+'.b64';
-  const sourceBlob=await bufferBase64(originalBytes);
+  const parts=[],chunkBytes=512*1024;
+  for(let i=0;i<originalBytes.length;i+=chunkBytes)parts.push({path:sourcePath.slice(0,-4)+'/'+String(parts.length+1).padStart(3,'0')+'.b64',content:await bufferBase64(originalBytes.subarray(i,i+chunkBytes))});
   const savedImport={
    id:'season-team-stats-'+season+'-'+Date.now().toString(36),kind:'season-team-stats',
    season,name:file.name,originalName:file.name,size:file.size,
-   format:'base64-file',chunks:[sourcePath],uploadedAt:new Date().toISOString(),
+   format:'base64-chunks',chunkBytes,chunks:parts.map(p=>p.path),uploadedAt:new Date().toISOString(),
    source:'personal-stat-roster-authoritative-team-and-nickname',
    matched:audit.matched,unresolved};
   const newImports={...imports,version:1,files:[...(imports.files||[]),savedImport]};
   const items=[
    {path,content:JSON.stringify(updated,null,2)+'\n'},
    {path:'data/seasons.json',content:JSON.stringify(newManifest,null,2)+'\n'},
-   {path:sourcePath,content:sourceBlob},
+   ...parts,
    {path:'data/imports.json',content:JSON.stringify(newImports,null,2)+'\n'}
   ];
-  reportHistorical('개인 성적표 원본·시즌 카드·시즌 목록을 GitHub에 저장 중…');
+  reportHistorical('개인 성적표 원본·시즌 카드·시즌 목록을 Supabase에 저장 중…');
   const hash=await bridge.publishBatch(items,'Verify '+season+'th-season historical teams and names from personal stat TXT/HTML ZIP',status=>{
-   reportHistorical('GitHub 동기화 중 '+status.completed+'/'+status.total+'\n'+(status.message||''));
+   reportHistorical('Supabase 동기화 중 '+status.completed+'/'+status.total+'\n'+(status.message||''));
   });
   if(root.RKBOSeason?.refreshSeason)await root.RKBOSeason.refreshSeason(season);
   else await root.RKBOSeason?.reload?.();
   historicalAudit=null;q('rkbo-history-save').hidden=true;
-  reportHistorical('✓ '+season+'차 '+audit.matched+'명 적용 완료 (팀 '+audit.teamChanges.length+'명, 이름 '+audit.nameChanges.length+'명). 원본 '+file.name+'까지 GitHub에 보관했습니다.\n커밋: '+hash.slice(0,12)+'\n카드 스탯·OVR·이미지·고유 ID는 변경하지 않았습니다.');
+  reportHistorical('✓ '+season+'차 '+audit.matched+'명 적용 완료 (팀 '+audit.teamChanges.length+'명, 이름 '+audit.nameChanges.length+'명). 원본 '+file.name+'까지 Supabase에 보관했습니다.\n커밋: '+hash.slice(0,12)+'\n카드 스탯·OVR·이미지·고유 ID는 변경하지 않았습니다.');
   root.dispatchEvent(new Event('rkbo-season-ready'));
- }catch(error){console.error(error);reportHistorical('GitHub 수정 실패: '+error.message+'\n원본 카드 변경 여부를 GitHub 커밋에서 확인하세요.')}
+ }catch(error){console.error(error);reportHistorical('Supabase 수정 실패: '+error.message+'\n원본 카드 변경 여부를 Supabase 커밋에서 확인하세요.')}
  finally{toggleHistoricalBusy(false)}
 }
 
 function init(){
  const controls=q('admin-controls');if(!controls||q('rkbo-auto-import'))return;
  const holder=document.createElement('section');holder.id='rkbo-auto-import';
- holder.innerHTML=`<hr><h2>별도 기능 · 통합 성적 XLS로 전체 시즌 일괄 재생성</h2><p><b>이 메뉴에서만</b> 통합 XLS가 필요합니다. 위의 <b>시즌별 자료 업로드</b>는 통합 XLS 없이 8개·10개 구단 개인 성적 ZIP, HHRecord ZIP, 최종 수비 TXT를 분석하고 GitHub에 등록할 수 있습니다. 여기서는 통합 엑셀로 1~59차를 한꺼번에 다시 산출합니다.</p>
+ holder.innerHTML=`<hr><h2>별도 기능 · 통합 성적 XLS로 전체 시즌 일괄 재생성</h2><p><b>이 메뉴에서만</b> 통합 XLS가 필요합니다. 위의 <b>시즌별 자료 업로드</b>는 통합 XLS 없이 8개·10개 구단 개인 성적 ZIP, HHRecord ZIP, 최종 수비 TXT를 분석하고 Supabase에 등록할 수 있습니다. 여기서는 통합 엑셀로 1~59차를 한꺼번에 다시 산출합니다.</p>
  <label for="rkbo-master-xls">전체 시즌 일괄 재생성용 RKBO 통합 성적 엑셀 (.xls) — 이 기능에서만 필수</label><input type="file" id="rkbo-master-xls" accept=".xls,application/vnd.ms-excel">
  <label for="rkbo-team-html">보조자료 · 8개 구단 개인 성적 ZIP (10개 구단/무엑셀은 위 새 메뉴 사용)</label><input type="file" id="rkbo-team-html" accept=".zip,application/zip">
  <label for="rkbo-hhrecord">보조자료 · HHRecord ZIP (최종 수비 TXT는 위 새 메뉴 사용)</label><input type="file" id="rkbo-hhrecord" accept=".zip,application/zip">
@@ -246,9 +247,9 @@ function init(){
  <p>선수 스탯과 OVR은 기존 RKBO 엑셀을 유지합니다. 각 시즌의 <b>1군 개인 성적 TXT/HTML(또는 ZIP)</b>에서 경기 기록이 일치하는 선수를 찾고 <b>당시 이름·소속 구단을 우선</b> 적용합니다. HHRecord는 보조 검증 자료로 별도 보관할 수 있습니다.</p>
  <label for="rkbo-history-season">해당 시즌</label><input type="number" min="1" max="59" id="rkbo-history-season" value="54" inputmode="numeric">
  <label for="rkbo-history-file">시즌 개인 성적 TXT / HTML / ZIP</label><input type="file" id="rkbo-history-file" accept=".zip,.txt,.htm,.html,application/zip,text/plain,text/html">
- <div class="admin-actions"><button type="button" class="primary" id="rkbo-history-analyze">당시 닉네임·소속팀 비교</button><button type="button" id="rkbo-history-save" hidden>검증 결과 GitHub에 적용 · 원본 보관</button></div>
+ <div class="admin-actions"><button type="button" class="primary" id="rkbo-history-analyze">당시 닉네임·소속팀 비교</button><button type="button" id="rkbo-history-save" hidden>검증 결과 Supabase에 적용 · 원본 보관</button></div>
  <pre id="rkbo-history-status" class="rkbo-auto-report" aria-live="polite">54차처럼 HTML 대신 메모장에 복사한 TXT도 읽습니다. 원본과 엑셀 카드의 성적이 유일하게 일치하는 경우에만 팀·이름을 교정합니다.</pre>
- <div class="admin-actions"><button type="button" class="primary" id="rkbo-auto-analyze">세 파일 분석 · 시즌별 능력치 산출</button><button type="button" id="rkbo-auto-publish" hidden>분석한 시즌 전체 GitHub에 등록</button></div>
+ <div class="admin-actions"><button type="button" class="primary" id="rkbo-auto-analyze">세 파일 분석 · 시즌별 능력치 산출</button><button type="button" id="rkbo-auto-publish" hidden>분석한 시즌 전체 Supabase에 등록</button></div>
  <pre id="rkbo-auto-status" class="rkbo-auto-report" aria-live="polite">엑셀 파일을 선택하면 1~60차 전체 기록에서 시즌별 카드를 자동 계산할 수 있어요.</pre>
  <p id="rkbo-auto-success" hidden class="warning">새 시즌이 드롭다운에 등록되었습니다. 시즌 변경 시 카드 이미지, 이름 매칭 및 PNG 저장도 함께 전환됩니다.</p>
  <p class="warning"><b>보존 원칙:</b> 이 전체 XLS 일괄 생성 메뉴는 기존 검증된 60차 데이터를 덮어쓰지 않습니다. 시즌별 수비 스탯은 위 시즌별 자료 업로드 메뉴에서 최종 수비 TXT를 제공해야 재산정됩니다. 통합 XLS 전체 재생성은 기존 시즌별 보정값을 덮어쓸 수 있으므로 주의하세요.</p>`;

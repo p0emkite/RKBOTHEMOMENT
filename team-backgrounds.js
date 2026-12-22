@@ -5,7 +5,7 @@
  */
 (function(root){
 'use strict';
-const OWNER='p0emkite', REPO='RKBO_Draft_and_CardArchive';
+const OWNER='p0emkite', REPO='RKBOTHEMOMENT';
 const META='data/team-backgrounds.json';
 const CLUBS=['DOO','LG','KIA','SAM','LOT','HAN','NC','KT','KIW','SK','SSG'];
 const BRAND=root.RKBOTeamBrand;
@@ -17,6 +17,7 @@ const q=id=>document.getElementById(id);
 const pathURL=path=>String(path||'').split('/').map(encodeURIComponent).join('/');
 const rawURL=entry=>{
  if(!entry?.path)return '';
+ const stored=root.RKBOData.assetURL(entry.path,entry.commit,entry.rev);if(stored)return stored;
  const rev=validSha(entry.commit)?entry.commit:'main';
  return 'https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+rev+'/'+pathURL(entry.path)+(entry.rev?'?v='+encodeURIComponent(entry.rev):'');
 };
@@ -42,6 +43,7 @@ function render(player){
 }
 function redraw(){root.RKBOArt?.refresh?.()}
 async function fetchPublic(){
+ try{const row=await root.RKBOData.publicRow(META);if(row){const data=JSON.parse(row.content);if(data?.teams){cfg=data;redraw();updatePreview();return cfg}}}catch(error){console.warn('[RTM] team background fallback',error)}
  const links=[
   {url:'https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+META+'?ref=main&t='+Date.now(),api:true},
   {url:'https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/main/'+META+'?t='+Date.now()},
@@ -178,7 +180,7 @@ async function chooseFile(){
   draft={team:selected,entry,blob,url:URL.createObjectURL(blob),ownedUrl:true,enabled:true};
   for(const [k,v] of [['x',0],['y',0],['zoom',1],['overlay',entry.overlay??0]])q('team-bg-'+k).value=v;
   updatePreview();redraw();
-  status('✓ '+(names[selected]||selected)+' 배경을 미리보기에 적용했습니다. GitHub에 저장하면 모든 시즌의 해당 구단 카드에 반영됩니다.');
+  status('✓ '+(names[selected]||selected)+' 배경을 미리보기에 적용했습니다. Supabase에 저장하면 모든 시즌의 해당 구단 카드에 반영됩니다.');
  }catch(error){status('배경 사진 오류: '+error.message)}
 }
 function handleTeamChange(value){
@@ -189,7 +191,7 @@ function handleTeamChange(value){
 }
 async function saveBackground(remove=false){
  const bridge=root.RKBOAdminBridge;
- if(!bridge?.isAuthorized?.()){status('GitHub에 연결한 관리자만 구단 배경을 저장할 수 있습니다.');return}
+ if(!bridge?.isAuthorized?.()){status('Google 인증 관리자만 구단 배경을 저장할 수 있습니다.');return}
  if(busy)return;
  const code=selected,existing=cfg.teams?.[code],d=draft?.team===code?draft:null;
  if(!remove&&!d?.blob&&!existing){status('먼저 구단 배경 사진을 선택하세요.');return}
@@ -197,11 +199,11 @@ async function saveBackground(remove=false){
  busy=true;
  for(const id of ['team-bg-save','team-bg-remove'])if(q(id))q(id).disabled=true;
  try{
-  status(remove?'GitHub 구단 배경 설정 삭제 중…':'GitHub에 구단 배경 저장 중…');
+  status(remove?'Supabase 구단 배경 설정 삭제 중…':'Supabase에 구단 배경 저장 중…');
   let uploaded=null;
   if(!remove&&d?.blob){
    uploaded=await bridge.uploadBinary('assets/team-backgrounds/'+code+'.webp',d.blob);
-   if(!uploaded?.content?.sha||!uploaded?.commit?.sha)throw Error('GitHub에서 이미지 저장 커밋을 반환하지 않았습니다.');
+   if(!uploaded?.content?.sha||!uploaded?.commit?.sha)throw Error('Supabase에서 이미지 저장 커밋을 반환하지 않았습니다.');
   }
   const remote=await bridge.readJson(META);
   const current=remote.data&&typeof remote.data.teams==='object'?remote.data:{version:1,teams:{}};
@@ -227,8 +229,8 @@ async function saveBackground(remove=false){
    d.enabled=true;
   }else retireDraft();
   updatePreview();redraw();
-  status('✓ '+(names[code]||code)+(remove?' 배경 설정 삭제':' 구단 배경 GitHub 저장')+' 완료. 해당 구단의 모든 시즌 카드에 동일하게 적용됩니다.');
- }catch(error){console.error(error);status('GitHub 저장 실패: '+error.message+'\n파일만 업로드된 경우 배경 저장을 다시 눌러 메타데이터 등록을 완료하세요.')}
+  status('✓ '+(names[code]||code)+(remove?' 배경 설정 삭제':' 구단 배경 Supabase 저장')+' 완료. 해당 구단의 모든 시즌 카드에 동일하게 적용됩니다.');
+ }catch(error){console.error(error);status('Supabase 저장 실패: '+error.message+'\n파일만 업로드된 경우 배경 저장을 다시 눌러 메타데이터 등록을 완료하세요.')}
  finally{busy=false;for(const id of ['team-bg-save','team-bg-remove'])if(q(id))q(id).disabled=false}
 }
 function makePanel(){
@@ -262,14 +264,14 @@ function makePanel(){
   '<label for="team-bg-overlay">검은색 오버레이 <span id="team-bg-overlay-value">0%</span></label>'+
   '<input id="team-bg-overlay" type="range" min="0" max="100" step="1" value="0" aria-label="배경 검은색 오버레이 농도">'+
  '<div class="team-bg-actions"><button type="button" id="team-bg-apply">도감에 즉시 적용</button>'+
- '<button type="button" class="primary" id="team-bg-save">GitHub에 구단 배경 저장</button>'+
+ '<button type="button" class="primary" id="team-bg-save">Supabase에 구단 배경 저장</button>'+
  '<button type="button" id="team-bg-remove">구단 배경 삭제</button></div>'+
  '<div class="team-bg-status" id="team-bg-status" aria-live="polite">현재 구단에 사진을 등록하면 전체 시즌 카드에 공통 배경이 적용됩니다.</div>';
  parent.append(section);
  q('team-bg-team').addEventListener('change',e=>handleTeamChange(e.target.value));
  q('team-bg-file').addEventListener('change',chooseFile);
  for(const f of ['x','y','zoom','overlay'])q('team-bg-'+f).addEventListener('input',adjust);
- q('team-bg-apply').addEventListener('click',()=>{makeDraft().enabled=true;updatePreview();redraw();status('✓ 도감 미리보기에 적용했습니다. 다른 방문자에게도 보이려면 GitHub 저장을 누르세요.')});
+ q('team-bg-apply').addEventListener('click',()=>{makeDraft().enabled=true;updatePreview();redraw();status('✓ 도감 미리보기에 적용했습니다. 다른 방문자에게도 보이려면 Supabase 저장을 누르세요.')});
  q('team-bg-save').addEventListener('click',()=>saveBackground(false));
  q('team-bg-remove').addEventListener('click',()=>{
   if(root.confirm('이 구단의 공통 배경을 모두 해제할까요? 선수 개별 사진은 유지됩니다.'))saveBackground(true);

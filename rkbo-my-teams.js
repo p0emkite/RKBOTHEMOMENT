@@ -69,7 +69,7 @@ async function namesFor(slots){
    if(Number(current[0]?.season)===n)list=current;
    else if(n===60)list=root.RKBOSeason?.builtin?.()||[];
    else{
-    const response=await fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
+    const response=await window.RKBOData.fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
     if(!response.ok)continue;
     const raw=await response.json();list=Array.isArray(raw)?raw:raw.players||[];
    }

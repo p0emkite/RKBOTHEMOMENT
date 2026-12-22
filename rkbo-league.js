@@ -204,7 +204,7 @@ async function ensureArt(season){
   let players;
   if(s===60)players=(root.RKBOSeason?.builtin?.()||[]).map(p=>({...p}));
   else{
-   const resp=await fetch("./data/seasons/"+s+".json",{cache:"force-cache"});
+   const resp=await window.RKBOData.fetch("./data/seasons/"+s+".json",{cache:"force-cache"});
    if(!resp.ok)return;
    const data=await resp.json();players=(Array.isArray(data)?data:data.players||[]).map(p=>({...p}));
   }

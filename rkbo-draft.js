@@ -121,7 +121,7 @@ async function allTime(){
     continue;
    }
    const path=s.file||("data/seasons/"+n+".json");
-   const response=await fetch("./"+path+"?draft="+Date.now(),{cache:"no-store"});
+   const response=await window.RKBOData.fetch("./"+path+"?draft="+Date.now(),{cache:"no-store"});
    if(!response.ok)throw Error(n+"차 카드 로딩 실패 (HTTP "+response.status+")");
    const data=await response.json();
    const list=Array.isArray(data)?data:data.players;
@@ -145,7 +145,7 @@ async function seasonPool(n){
  else if(Number(root.RKBOSeason?.current?.())===n)
   list=(root.RKBOSeason?.players?.()||[]).filter(p=>!p.specialKind).map(p=>({...p}));
  else{
-  const response=await fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
+  const response=await window.RKBOData.fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
   if(!response.ok)throw Error(n+"차 시즌 선수 카드 로딩 실패 (HTTP "+response.status+")");
   const data=await response.json(),entries=Array.isArray(data)?data:data?.players;
   if(!Array.isArray(entries))throw Error(n+"차 선수 카드 데이터 형식 오류");
@@ -421,7 +421,7 @@ async function loadSavedTeam(saved){
   const current=root.RKBOSeason?.players?.()||[],groups=await Promise.all(seasons.map(async n=>{
    if(current.length&&Number(current[0]?.season)===n)return current.map(x=>({...x}));
    if(n===60)return (root.RKBOSeason?.builtin?.()||[]).map(x=>({...x}));
-   const res=await fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
+   const res=await window.RKBOData.fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
    if(!res.ok)throw Error(n+"차 선수 데이터를 불러오지 못했어요.");
    const raw=await res.json();return (Array.isArray(raw)?raw:raw.players||[]).map(x=>({...x}));
   }));

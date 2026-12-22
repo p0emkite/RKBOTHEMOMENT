@@ -67,7 +67,7 @@ async function playersFor(n){
  let list;
  if(n===60)list=(root.RKBOSeason?.builtin?.()||[]).map(p=>({...p}));
  else {
-  const response=await fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
+  const response=await window.RKBOData.fetch("./data/seasons/"+n+".json",{cache:"force-cache"});
   if(!response.ok)throw Error(n+"차 시즌 선수 카드를 불러오지 못했어요.");
   const data=await response.json();list=(Array.isArray(data)?data:data.players||[]).map(p=>({...p}));
  }

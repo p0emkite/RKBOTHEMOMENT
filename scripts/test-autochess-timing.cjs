@@ -25,13 +25,16 @@ for(const m of html.matchAll(/id="([^"]+)"/g))elements.set(m[1],elem(m[1]));
 elements.get('speedButtons').children=[1,2,4].map(v=>Object.assign(elem('speed'+v),{dataset:{speed:String(v)}}));
 const context=vm.createContext({console,performance:{now:()=>t},document:{getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:noop},Image:class{},matchMedia:()=>({matches:true}),requestAnimationFrame:()=>1,cancelAnimationFrame:noop,setInterval:noop,setTimeout:noop,clearTimeout:noop,devicePixelRatio:1,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},location:{origin:'https://rtm.test'},parent:{postMessage:noop},addEventListener:noop,alert:noop,confirm:()=>true});
 context.window=context;
-for(const file of ['roster.js','players.js','phase-clock.js'])vm.runInContext(read(file),context,{filename:file});
+for(const file of ['roster.js','players.js','phase-clock.js','board-geometry.js'])vm.runInContext(read(file),context,{filename:file});
 const source=read('game.js').replace(/setInterval\(pollPhase,125\);document\.addEventListener\('visibilitychange',pollPhase\);\s*startNew\(true\);\s*$/,'');
 vm.runInContext(source,context,{filename:'game.js'});
 const run=x=>vm.runInContext(x,context);
 run("soundOn=false;drawBattle=()=>{};combatSfx=()=>{};clearFusion=()=>{};clearDrag=()=>{};PLAYERS=ROSTER.complete(ALL_PLAYERS,[ALL_PLAYERS[0].id]).map(id=>byId[id]);COSTPOOL=Array.from({length:6},(_,i)=>PLAYERS.filter(p=>p.cost===i));favoriteId=ALL_PLAYERS[0].id;beginGame()");
 assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('s.gold'),12);assert.equal(run('s.shop.filter(Boolean).length'),5);assert.equal(run('s.phase'),'prep');
 assert(!elements.get('grid').innerHTML.includes('data-unit='));
+assert.equal((elements.get('grid').innerHTML.match(/class="cell hex-cell /g)||[]).length,56);
+assert.equal((elements.get('grid').innerHTML.match(/data-slot="board:/g)||[]).length,28);
+assert.equal((elements.get('benchGrid').innerHTML.match(/data-slot="bench:/g)||[]).length,9);
 assert(!elements.get('benchGrid').innerHTML.includes('data-unit='));
 assert.equal(run('phaseClock.read().seconds'),35);
 t=34999;run('pollPhase()');assert.equal(run('s.phase'),'prep');
@@ -40,8 +43,8 @@ run('tick(.05)');assert.equal(run('combat.result.won'),false);run('endCombat()')
 assert.equal(run('s.phase'),'result');assert(run('s.hp<100'));assert.equal(run('phaseClock.read().seconds'),5);
 t+=4999;run('pollPhase()');assert.equal(run('s.phase'),'result');
 t+=1;run('pollPhase()');assert.equal(run('s.round'),2);assert.equal(run('s.phase'),'prep');assert.equal(run('phaseClock.read().seconds'),30);
-run('buy(0);move(s.units[0].uid,"board:0")');assert.equal(run('active().length'),1);
-t+=30000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),1);
+run('buy(0);move(s.units[0].uid,"board:27");move(s.units[0].uid,"board:28")');assert.equal(run('active().length'),1);assert.equal(run('s.units[0].slot'),'board:27');
+t+=30000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),1);assert(run('combat.fighters.some(f=>f.side===0&&f.x===BOARD.center(55).x&&f.y===BOARD.center(55).y)'));
 // Resolve a legitimate battle simulation to the next reward phase.
 for(let i=0;i<700&&!run('combat.ended');i++){t+=50;run('tick(.05)')}
 assert(run('combat.ended'));run('endCombat()');t+=5000;run('pollPhase()');

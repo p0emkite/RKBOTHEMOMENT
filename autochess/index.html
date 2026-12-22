@@ -283,7 +283,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 }
 
 .ticon{box-shadow:inset 2px 0 0 var(--trait,#6b8087)}
-/* v0.5 · night stadium. The board stays aligned with the actual 8 × 6 grid. */
+/* v0.5 · night stadium. Original stadium field treatment. */
 .arena-wrap{border-color:#6a817c;background:#08171d;box-shadow:0 12px 30px #0009,0 0 0 3px #0c181d,0 0 0 4px #2b4245}
 .arena{background:#152d31;transform:translateZ(0)}
 .field{
@@ -488,6 +488,154 @@ button:active:not(:disabled){transform:translateY(1px)}
 @media(max-width:1100px){.shop-tools .income{display:none}.shop-grid .offer-traits{left:4px;gap:4px}.offer-trait-icon{width:16px;font-size:6px}.offer-trait-label{font-size:9px}.shop-grid .offer-name{font-size:11px}.shop-grid .offer-footer{padding:4px 5px}.offer-price{font-size:12px}.offer-coin{width:11px;height:11px;font-size:7px}.offer-ownership{font-size:8px}}
 @media(max-width:650px){.shophead{column-gap:4px;margin-bottom:5px}.shophead .shop-money{min-width:58px;height:29px;gap:4px;padding:2px 7px}.shophead .shop-money .coin{width:16px;height:16px;font-size:10px}.shophead .shop-money .goldnum{font-size:21px}.shop-tools #lockBtn{height:26px;font-size:9px;padding:4px 5px}.shop-grid{gap:3px}.shop-grid .offer,.shop-grid .offer.bought{min-height:91px;border-radius:4px}.shop-grid .offer-middle{min-height:66px}.shop-grid .offer-traits{left:3px;gap:3px;width:59%}.offer-trait-icon{display:none}.offer-trait-label{font-size:9px}.shop-grid .offer-middle>.offer-portrait{width:66%}.shop-grid .offer-footer{min-height:23px;padding:4px 3px;gap:2px}.shop-grid .offer-name{font-size:10px}.offer-price{font-size:10px;gap:2px}.offer-coin{width:10px;height:10px;font-size:6px}.shop-grid .offer-name .favorite-mark{font-size:9px;margin-right:1px}.shop-grid .offer-info{width:13px;height:13px;font-size:8px;top:3px;right:3px}.shop-grid .offer.owned + .offer-info,.shop-grid .offer.ready + .offer-info,.shop-grid .offer.maxed + .offer-info{top:22px}.offer-ownership{left:2px;right:2px;top:3px;padding:3px 2px;font-size:8px}.offer-ownership .copy-dots{display:none}.shop-grid .offer.owned .offer-traits,.shop-grid .offer.ready .offer-traits,.shop-grid .offer.maxed .offer-traits{bottom:4px}}
 
+
+/* RKBO v0.9 — stadium deck / seven-by-four staggered hexes per team. */
+:root{--bg:#09131c;--surface:#101c26;--panel:#14232e;--text:#e4edf0;--muted:#9cabb5;--mint:#92d5bc;--gold:#e9c98e}
+body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#0b141d}
+.app{padding-inline:clamp(10px,1.2vw,22px)}
+.top{border-bottom-color:#8aabbb20;margin-bottom:12px}
+.mark{background:linear-gradient(135deg,#334b58,#0e202e);border-color:#c5ab78}
+.mark:before,.mark:after{display:none}
+.wordmark{font-weight:900;letter-spacing:-.035em}
+.wordmark small{color:#879ca8;letter-spacing:.08em}
+.stagebar{border:0;background:#182a36;border-radius:9px;box-shadow:none}
+.stage-block .phasebadge{border:0;padding:2px 0;color:#a0d7c5;background:none}
+.stage-block .phasebadge.battle{color:#f0b29e}
+.round-step{border-radius:4px;border-bottom-width:2px;background:#0d1b25}
+.round-step.current{background:#66593850;box-shadow:none}
+.phase-clock{border-left:1px solid #748b9b30}
+.btn,.btn.flat{border-color:#7795a22b;border-radius:6px;background:#1b2d3a;box-shadow:none}
+.btn.gold{background:#51442c;color:#f7dda1;border-color:#b99b5a55}
+.btn.danger{background:#35262d;border-color:#a76e723f}
+.btn.primary{background:linear-gradient(120deg,#fce1a5,#dbb478);color:#17221f;border-color:#f1d39a}
+.speed{background:#15232e;border:0;border-radius:6px}
+.speed button{border-radius:4px}
+.layout{gap:clamp(9px,1vw,16px)}
+.center{gap:9px}
+.side{gap:10px;scrollbar-width:thin}
+.side>.panel{border:0;border-radius:9px;background:#13222d;box-shadow:0 2px 12px #0002;overflow:hidden}
+.side .panelhead{background:transparent;border-bottom:1px solid #7694a220;min-height:37px;padding:10px 12px;color:#dfe9ee;font-size:12px;font-weight:820}
+.side .panelhead:before{display:none}
+.panelhead small{color:#8fa7b2;font-size:10px}
+.sbody{padding:7px 10px}
+.emptyhint{color:#9eafb9}
+.trait{padding:6px 4px;border-bottom-color:#8ca5b51a}
+.trait.on{border-radius:6px;background:#23524855;box-shadow:none}
+.ticon{border-radius:6px;background:#203747;border:1px solid #9ab6c52b}
+.tname{font-weight:800}
+.dot{width:5px;border-radius:2px;transform:none}
+.traittip{border-bottom-color:#8ca5b51a}
+.rankrow{background:transparent;border-bottom-color:#8ca5b51a;border-radius:5px;margin:1px 0;min-height:36px}
+.rankrow.me{background:linear-gradient(90deg,#bda06b22,#69beaa13);box-shadow:inset 2px 0 #c7ad7d}
+.item{border-radius:6px;border-color:#8ca5b52f;background:#213644}
+.arena-wrap{display:flex;flex-direction:column;flex:1 1 0;min-height:0;background:#101f2a;border:1px solid #6f9eae38;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px #0005}
+.arena-top,.arena-bottom{background:#152530;border:0;min-height:32px;padding:8px 12px}
+.arena-top{border-bottom:1px solid #789eae20}
+.arena-bottom{border-top:1px solid #789eae20}
+.arena{height:auto;flex:1 1 auto;min-height:220px;background:#0f242d}
+.field{background:radial-gradient(ellipse at 50% 52%,#365b4b 0,#1c3c39 37%,#132b33 68%,#0c1b26 100%);box-shadow:inset 0 0 60px #060b1288}
+.field:before{width:var(--diamond-size,160px);border:1px solid #d2dbc32a;box-shadow:0 0 0 6px #d0e0bc07;background:none;opacity:.32}
+.field:after{height:1px;background:linear-gradient(90deg,transparent,#abd4c16b 28%,#c7e1ca70 50%,#abd4c16b 72%,transparent);box-shadow:none}
+.stadium-trim{border:0;box-shadow:inset 0 0 28px #06151ca6}
+.stadium-trim:before,.stadium-trim:after,.field-base{display:none}
+.pitch-center{width:18px;height:18px;background:#9dbf9f13;border-color:#acc8b52a;box-shadow:none;opacity:.42}
+.pitch-center b{font-size:12px;color:#c4ddcd}
+.arena .grid{position:absolute;inset:auto;display:block;pointer-events:none;z-index:2}
+.grid .hex-cell{position:absolute;left:var(--hex-left);top:var(--hex-top);width:var(--cell-w,13.333%);height:var(--cell-h,16%);display:grid;place-items:center;pointer-events:none}
+.grid .hex-cell.own,.grid .hex-cell.enemy{pointer-events:none}
+.grid .hex-cell:before,.grid .hex-cell:after,.grid .hex-hit{position:absolute;content:'';clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border:0;border-radius:0;box-shadow:none}
+.grid .hex-cell:before{inset:1.4px;background:#a6c6c04e;pointer-events:none}
+.grid .hex-cell:after{inset:2.5px;background:linear-gradient(160deg,#435d5c,#2b484b);pointer-events:none;z-index:0}
+.grid .hex-cell.enemy:before{background:#7e9fa34d}
+.grid .hex-cell.enemy:after{background:linear-gradient(155deg,#344b50,#24393f)}
+.grid .hex-cell.own:before{background:#9ed6bd65}
+.grid .hex-cell.own:after{background:linear-gradient(155deg,#365d50,#25483f)}
+.grid .hex-cell.own:hover:before,.grid .hex-cell.own.selected:before,.grid .hex-cell.own.dropok:before{background:#bce8cd!important}
+.grid .hex-cell.own:hover:after,.grid .hex-cell.own.dropok:after{background:linear-gradient(155deg,#4a8067,#39664e)}
+.grid .hex-cell.own.selected:before{background:#f6d89a!important}
+.grid .hex-cell.own.selected:after{background:linear-gradient(145deg,#78694b,#4b4f3f)}
+.grid .hex-cell.own.dropbad:before{background:#ed9c90!important}
+.grid .hex-cell.own.dropbad:after{background:#593c3d}
+.grid .hex-hit{inset:1px;z-index:2;pointer-events:none}
+.grid .hex-cell.own .hex-hit{pointer-events:auto;cursor:pointer}
+.arena.battle .grid .hex-hit{pointer-events:none}
+.grid .hex-cell.own .token{pointer-events:auto;z-index:3}
+.grid .token{max-width:80%;border-width:clamp(1px,.14vw,2px)}
+.grid .token .tlabel{font-size:clamp(7px,.69vw,11px);bottom:-10px;max-width:90px;background:#10212bdc;border-radius:3px}
+.grid .token .star{font-size:clamp(8px,.72vw,11px);top:-9px}
+.grid .token .tpos{font-size:clamp(6px,.57vw,8px);right:-3px;padding:1px 2px}
+.grid .hex-cell:nth-child(n+50) .tlabel{bottom:-8px}
+.command-deck{border:1px solid #7896aa32;background:#142430;box-shadow:0 7px 24px #0004;border-radius:11px;flex:none}
+.command-deck:before{display:none}
+.bench-grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+.bench{border-bottom:1px solid #93aaba24;padding:7px 10px 9px}
+.bench-slot{background:#0c1a24;border:1px solid #8da9b82b;border-radius:6px;border-bottom:2px solid #57798539}
+.bench-slot:hover{border-color:#91c7b58a}
+.bench-head{color:#98adb8}
+.bench-head b{color:#dce7eb}
+.shop-panel{padding:8px 10px 10px;background:transparent}
+.shophead .shop-money{border:1px solid #ccb47b63;border-radius:8px;background:linear-gradient(145deg,#423a2d,#1b262e);box-shadow:0 3px 12px #0004}
+.shophead .shop-money .coin{box-shadow:none}
+.odds-chip{border-color:#90a7b72b;background:#10202b;border-radius:4px}
+.shop-controls{background:#101e29;border:0;border-radius:7px;box-shadow:none}
+.shop-grid .offer,.shop-grid .offer.bought{border-radius:7px;border-width:1px;border-bottom:3px solid var(--cost,#445c6a)}
+.shop-grid .offer-footer{background:color-mix(in srgb,var(--cost) 13%,#13242f);border-top-color:#bacbd724}
+.shop-grid .offer-name{font-weight:850}
+.bottom-note{display:none}
+@media(min-width:851px){
+ .layout{grid-template-columns:clamp(124px,13vw,212px) minmax(0,1fr) clamp(137px,14.2vw,227px);align-items:start}
+ .center{grid-row:1;grid-column:2;height:min(1240px,calc(100dvh - 90px));min-height:450px}
+ .left{grid-row:1;grid-column:1;display:flex;flex-direction:column}
+ .right{grid-row:1;grid-column:3}
+ .side{max-height:min(1240px,calc(100dvh - 86px));overflow-y:auto;overflow-x:hidden}
+ .side>.panel{flex-shrink:0}
+ .arena{aspect-ratio:auto;min-height:220px}
+}
+@media(min-width:851px) and (max-width:1100px){
+ .top{grid-template-columns:minmax(145px,.8fr) minmax(260px,1.4fr) minmax(196px,1fr);height:57px;gap:8px;padding:0;margin-bottom:8px}
+ .topmeta{grid-column:3;grid-row:1;gap:4px;max-width:none;flex-wrap:nowrap}
+ .stagebar{grid-column:2;grid-row:1;grid-template-columns:auto minmax(55px,1fr) 76px;padding:4px;gap:4px}
+ .stage-block .stage-id{font-size:12px}
+ .stage-block .phasebadge{font-size:9px}
+ .wordmark{font-size:15px}.wordmark small{font-size:8px}.mark{width:29px;height:29px;font-size:19px}.brand{gap:7px}
+ .topmeta .btn{font-size:10px;padding:5px 6px}.speed button{padding:4px 4px}.phase-clock-readout{font-size:22px}.round-step{height:28px}
+ .center{height:calc(100dvh - 70px)}.side{max-height:calc(100dvh - 70px)}
+ .side .panelhead{padding:8px;min-height:31px;font-size:11px}.panelhead small{font-size:9px}
+ .sbody{padding:5px 7px}.rankrow{min-height:30px;gap:4px}.ranklabel{font-size:10px}
+ .shop-deck{grid-template-columns:90px minmax(0,1fr);gap:5px}
+ .shop-grid{gap:4px}
+ .shop-grid .offer,.shop-grid .offer.bought{min-height:90px}
+ .shop-grid .offer-middle{min-height:62px}
+ .shop-grid .offer-traits{gap:3px}
+}
+@media(min-width:851px) and (max-height:650px){
+ .top{height:52px;margin-bottom:8px}
+ .center{height:calc(100dvh - 65px);min-height:385px;gap:7px}
+ .side{max-height:calc(100dvh - 65px);gap:7px}
+ .arena{min-height:190px}
+ .arena-top,.arena-bottom{min-height:24px;padding:6px 9px}
+ .bench{padding:4px 8px 6px}
+ .bench-head{margin-bottom:4px}
+ #sellBtn{font-size:9px;padding:3px 6px}
+ .bench-slot{height:32px}
+ .bench-slot .token{width:24px}
+ .shop-panel{padding:5px 8px 7px}
+ .shophead{margin-bottom:5px}
+ .shophead .shop-money{height:28px;min-width:62px}
+ .shophead .shop-money .goldnum{font-size:22px}
+ .shophead .shop-money .coin{width:16px;height:16px;font-size:9px}
+ .shop-grid .offer,.shop-grid .offer.bought{min-height:82px}
+ .shop-grid .offer-middle{min-height:57px}
+ .shop-grid .offer-footer{min-height:23px;padding:3px 4px}
+ .shop-grid .offer-traits{gap:2px}
+ .shop-grid .offer-trait-icon{height:11px}
+ .shop-grid .offer.owned .offer-trait-icon,.shop-grid .offer.ready .offer-trait-icon,.shop-grid .offer.maxed .offer-trait-icon{height:10px}
+ .shop-controls{padding:3px;gap:3px}
+ .shop-controls>.btn{min-height:25px;padding:4px}
+}
+@media(max-width:850px){.arena{flex:none;height:auto;aspect-ratio:1.45;min-height:240px}.arena-wrap{flex:auto}.side{max-height:none}.bench-grid{gap:4px}}
+@media(max-width:650px){.arena{aspect-ratio:1.37;min-height:230px}.arena-top,.arena-bottom{min-height:25px;padding:6px 7px}.side .panelhead{min-height:32px;padding:7px}.bench-grid{gap:3px}.bench-slot{height:39px}.bench,.shop-panel{padding:6px}.shop-grid .offer,.shop-grid .offer.bought{border-radius:5px}.shophead .shop-money{border-radius:6px}.grid .token .tlabel{max-width:48px}}
+
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark">R</div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
@@ -513,5 +661,6 @@ button:active:not(:disabled){transform:translateY(1px)}
 <script src="../rkbo-online-config.js?v=google-admin-1"></script>
 <script src="../rkbo-dynamic-data.js?v=google-admin-1"></script>
 <script src="phase-clock.js?v=1"></script>
-<script src="game.js?v=shop-layout-1"></script>
+<script src="board-geometry.js?v=1"></script>
+<script src="game.js?v=hex-board-1"></script>
 </body></html>

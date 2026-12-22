@@ -665,10 +665,33 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 .skill-panel strong{display:block;font-size:13px;color:#e7eee8;margin:3px 0 5px;line-height:1.25}
 .skill-desc{font-size:11px;line-height:1.55;color:#b7c8d1;overflow-wrap:anywhere}
 .skill-energy{display:block;font-size:9px;color:#849eaa;margin-top:6px}
+
+/* League calendar, original neutral machines and the timed scouting draft. */
+.round-timeline{grid-template-columns:repeat(var(--round-count,7),minmax(0,1fr))}
+.round-step.neutral{border-bottom-color:#6abfbf;color:#9acac7}
+.round-step.draft{border-bottom-color:#a19aca;color:#b9b3db}
+.round-step.current{color:#ffe6ae;border-color:#edce87}
+.round-step.past{opacity:.67}
+.neutral-arena .field{background-color:#243b41}
+.neutral-token{--unit:#8ac9cb;border-color:var(--unit)!important;box-shadow:0 0 10px color-mix(in srgb,var(--unit) 35%,transparent)}
+.neutral-token .star{color:var(--unit);font-size:9px}
+.neutral-token.neutral-boss .star{color:#fce0a5}
+.neutral-token .fback{opacity:.4}
+.loot-pill{border-color:#478d81;color:#b6f0dc;background:#1c3d3f}
+.rc-rewards{flex-wrap:wrap;min-width:0}
+.draft-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:55dvh;overflow:auto;padding:2px}
+.draft-card{min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 5px;background:linear-gradient(150deg,color-mix(in srgb,var(--cost) 18%,#132835),#0b1924);border:1px solid var(--cost);border-bottom-width:3px;border-radius:7px;color:#f1ead9;cursor:pointer}
+.draft-card:hover:not(:disabled),.draft-card:focus-visible{outline:2px solid var(--cost);background:#253e45}
+.draft-card .portrait{width:51px;height:51px;border-radius:50%;border:1px solid var(--cost);flex:none;overflow:hidden}
+.draft-card b,.draft-card small,.draft-card span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.draft-card b{font-size:12px}.draft-card small{font-size:10px;color:#b6cbd4}.draft-card span{font-size:10px;color:#ead6a1}
+.draft-card.taken{opacity:.42;cursor:default}.draft-card em{font-size:10px;color:#d4dce1;font-style:normal}
+@media(max-width:650px){.round-timeline{gap:2px}.round-step{font-size:8px}.round-step small{font-size:7px}.draft-grid{gap:6px}.draft-card{padding:6px 3px;gap:3px}.draft-card .portrait{width:40px;height:40px}.draft-card b{font-size:11px}.draft-card small,.draft-card span,.draft-card em{font-size:9px}}
+
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark">R</div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
-<section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 01</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
+<section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 1-2</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
 <div class="topmeta"><span class="pill season" id="poolBadge">60차 · 선수 풀 로딩</span><div class="speed" id="speedButtons" aria-label="전투 속도"><button data-speed="1">×1</button><button class="on" data-speed="2">×2</button><button data-speed="4">×4</button></div><button class="btn small flat" id="soundBtn" title="효과음 켜기/끄기">소리 켬</button><button class="btn small flat" id="helpBtn">조작법</button><button class="btn small flat" id="restartBtn">새 게임</button></div></header>
 <main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">팀 시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>선수 선택 후 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
 <div class="center">
@@ -693,5 +716,6 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 <script src="board-geometry.js?v=2"></script>
 <script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
-<script src="game.js?v=tactics-skills-1"></script>
+<script src="league-stages.js?v=1"></script>
+<script src="game.js?v=league-stages-1"></script>
 </body></html>

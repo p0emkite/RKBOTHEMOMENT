@@ -25,13 +25,13 @@ for(const m of html.matchAll(/id="([^"]+)"/g))elements.set(m[1],elem(m[1]));
 elements.get('speedButtons').children=[1,2,4].map(v=>Object.assign(elem('speed'+v),{dataset:{speed:String(v)}}));
 const context=vm.createContext({console,performance:{now:()=>t},document:{getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:noop},Image:class{},matchMedia:()=>({matches:true}),requestAnimationFrame:()=>1,cancelAnimationFrame:noop,setInterval:noop,setTimeout:noop,clearTimeout:noop,devicePixelRatio:1,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},location:{origin:'https://rtm.test'},parent:{postMessage:noop},addEventListener:noop,alert:noop,confirm:()=>true});
 context.window=context;
-for(const file of ['roster.js','players.js','phase-clock.js','board-geometry.js','skills.js'])vm.runInContext(read(file),context,{filename:file});
+for(const file of ['roster.js','players.js','phase-clock.js','board-geometry.js','skills.js','league-stages.js'])vm.runInContext(read(file),context,{filename:file});
 const source=read('game.js').replace(/setInterval\(pollPhase,125\);document\.addEventListener\('visibilitychange',pollPhase\);\s*startNew\(true\);\s*$/,'');
 vm.runInContext(source,context,{filename:'game.js'});
 const run=x=>vm.runInContext(x,context);
 run("soundOn=false;drawBattle=()=>{};combatSfx=()=>{};clearFusion=()=>{};clearDrag=()=>{};PLAYERS=ROSTER.complete(ALL_PLAYERS,[ALL_PLAYERS[0].id]).map(id=>byId[id]);COSTPOOL=Array.from({length:6},(_,i)=>PLAYERS.filter(p=>p.cost===i));favoriteId=ALL_PLAYERS[0].id;beginGame()");
 assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('s.gold'),12);assert.equal(run('s.shop.filter(Boolean).length'),5);assert.equal(run('s.phase'),'prep');
-assert(!elements.get('grid').innerHTML.includes('data-unit='));
+assert.equal((elements.get('grid').innerHTML.match(/neutral-token/g)||[]).length,2);assert.equal(run('active().length'),0);assert.equal(run('roundLabel()'),'1-2');assert(run('s.opp.neutral'));
 assert.equal((elements.get('grid').innerHTML.match(/class="cell hex-cell /g)||[]).length,56);
 assert.equal((elements.get('grid').innerHTML.match(/data-slot="board:/g)||[]).length,28);
 assert.equal((elements.get('benchGrid').innerHTML.match(/data-slot="bench:/g)||[]).length,9);
@@ -40,7 +40,7 @@ assert.equal(run('phaseClock.read().seconds'),35);
 t=34999;run('pollPhase()');assert.equal(run('s.phase'),'prep');
 t=35000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),0);
 run('tick(.05)');assert.equal(run('combat.result.won'),false);run('endCombat()');
-assert.equal(run('s.phase'),'result');assert(run('s.hp<100'));assert.equal(run('phaseClock.read().seconds'),5);
+assert.equal(run('s.phase'),'result');assert.equal(run('s.hp'),100);assert.equal(run('s.losses'),0);assert.equal(run('s.pveLosses'),1);assert.equal(run('s.deferredLoot.length'),2);assert(run('s.bots.every(b=>b.hp===100&&b.wins===0&&b.losses===0)'));assert.equal(run('phaseClock.read().seconds'),5);
 t+=4999;run('pollPhase()');assert.equal(run('s.phase'),'result');
 t+=1;run('pollPhase()');assert.equal(run('s.round'),2);assert.equal(run('s.phase'),'prep');assert.equal(run('phaseClock.read().seconds'),30);
 run('buy(0);move(s.units[0].uid,"board:27");move(s.units[0].uid,"board:28")');assert.equal(run('active().length'),1);assert.equal(run('s.units[0].slot'),'board:27');
@@ -50,13 +50,50 @@ assert.equal((elements.get('grid').innerHTML.match(/in-range/g)||[]).length,run(
 assert(elements.get('detail').innerHTML.includes('기본 공격 사거리'));assert(elements.get('detail').innerHTML.includes('skill-panel'));
 
 t+=30000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),1);assert(run('combat.fighters.some(f=>f.side===0&&f.x===BOARD.center(55).x&&f.y===BOARD.center(55).y)'));
-// Resolve a legitimate battle simulation to the next reward phase.
+// Resolve the next real neutral battle and continue into the third training fight.
 for(let i=0;i<700&&!run('combat.ended');i++){t+=50;run('tick(.05)')}
 assert(run('combat.ended'));run('endCombat()');t+=5000;run('pollPhase()');
-assert.equal(run('s.round'),3);assert.equal(run('s.phase'),'choice');assert.equal(run('phaseClock.read().seconds'),20);
-t+=20000;run('pollPhase()');assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),1);assert.equal(run('phaseClock.read().seconds'),30);
+assert.equal(run('roundLabel()'),'1-4');assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),0);
+assert.equal(run('s.hp'),100);assert.equal(run('s.wins+s.losses'),0);
+// Give a valid lineup, defeat the third wave, check prize delivery and deferred loot.
+run('s.units=[...COSTPOOL[3].slice(0,3)].map((p,i)=>newUnit(p,"board:"+i,2));s.streak=2');
+t+=30000;run('pollPhase()');
+for(let i=0;i<700&&!run('combat.ended');i++){t+=50;run('tick(.05)')}
+assert(run('combat.ended'));assert(run('combat.result.won'));const hpBefore=run('s.hp');
+run('endCombat()');assert.equal(run('s.hp'),hpBefore);assert.equal(run('s.streak'),2);assert.equal(run('s.deferredLoot.length'),0);
+assert(run('s.inventory.length>0'));assert(elements.get('resultbox').innerHTML.includes('loot-pill'));
+t+=5000;run('pollPhase()');
+assert.equal(run('roundLabel()'),'2-1');assert.equal(run('s.phase'),'choice');assert.equal(run('phaseClock.read().seconds'),20);
+t+=20000;run('pollPhase()');assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),1);assert.equal(run('phaseClock.read().seconds'),30);assert(!run('s.opp.neutral'));
+assert(!elements.get('grid').innerHTML.includes('neutral-token'));
+// Empty board loses its first real PvP match; the 8-person standings now change.
+run('s.units=[];s.streak=0');t+=30000;run('pollPhase()');run('tick(.05);endCombat()');
+assert(run('s.hp<100'));assert.equal(run('s.losses'),1);assert.equal(run('s.streak'),-1);assert(run('s.bots.some(b=>b.hp<100)'));
+// Draft: no combat, no extra income/XP; AI lower-health picks and awarded player+item.
+run('s.round=LEAGUE.rounds.find(r=>r.label==="2-3").index;s.phase="result";s.lastResult={kind:"league",won:false};s.hp=100;s.bots[0].hp=5;s.units=[];nextRound()');
+assert.equal(run('roundLabel()'),'2-4');assert.equal(run('s.phase'),'choice');assert.equal(run('s.opp'),null);
+assert(elements.get('modal').innerHTML.includes('스카우트 드래프트'));assert(elements.get('modal').innerHTML.includes('taken'));assert(run('s.bots[0].draftPicks.length')>=1);const draftGold=run('s.gold'),draftXP=run('s.xp'),draftLevel=run('s.level');
+t+=20000;run('pollPhase()');assert.equal(run('roundLabel()'),'2-5');assert.equal(run('s.phase'),'prep');assert.equal(run('s.gold'),draftGold);assert.equal(run('s.xp'),draftXP);assert.equal(run('s.level'),draftLevel);assert.equal(run('s.units.length'),1);assert.equal(run('s.units[0].items.length'),1);
+assert.equal(run('s.units.filter(u=>u.slot==="bench:temp").length'),0);
+// The calendar covers all expected rounds and every robot uses the shared actual battle engine.
+assert.equal(run('LEAGUE.rounds.length'),52);
+assert.deepEqual(Array.from(run('LEAGUE.rounds.filter(r=>r.stage===1).map(r=>r.label)')),['1-2','1-3','1-4']);
+for(let stage=2;stage<=8;stage++){assert.equal(run('LEAGUE.rounds.filter(r=>r.stage==='+stage+'&&r.kind==="league").length'),5);assert.equal(run('LEAGUE.rounds.filter(r=>r.stage==='+stage+'&&r.kind==="draft").length'),1);assert.equal(run('LEAGUE.rounds.filter(r=>r.stage==='+stage+'&&r.kind==="neutral").length'),1)}
+assert.deepEqual(Array.from(run('LEAGUE.rounds.filter(r=>r.coach).map(r=>r.label)')),['2-1','3-2','4-2']);
+assert.equal(run('ALL_PLAYERS.length'),181);assert.equal(run('PLAYERS.length'),80);
+const neutralTests=run(`(()=>{
+ const result=[];
+ for(const info of LEAGUE.rounds.filter(r=>r.kind==='neutral')){
+  s.round=info.index;s.phase='prep';s.units=PLAYERS.slice(0,Math.min(8,info.stage+2)).map((p,i)=>newUnit(p,'board:'+i,info.stage>=3?2:1));
+  selectOpponent();startFight();
+  for(let step=0;step<650&&!combat.ended;step++)tick(.05);
+  if(!combat.ended||!combat.fighters.every(f=>[f.hp,f.st.range,f.st.atk,f.mana].every(Number.isFinite)))throw Error('neutral fight failed: '+info.label);
+  result.push({label:info.label,name:s.opp.name,won:combat.result.won});s.phase='prep';
+ }return result
+})()`);
+assert.equal(neutralTests.length,10);console.log('PASS: neutral battles',neutralTests.map(x=>x.label+':'+x.name).join(' | '));
 run('beginGame()');assert.equal(run('s.round'),1);assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('phaseClock.read().seconds'),35);
-console.log('PASS: empty first board/bench/gear, 5 unbought offers, automatic loss with no deployed units, automatic next round, timed battle with recruited unit, auto reward and clean restart.');
+console.log('PASS: timed training rounds, partial/rolled loot, no PvP damage or streak change, first coach and league combat, shared draft AI priority, draft reward, clean restart.');
 
 // Verify the shop UI still exposes all actionable state after the visual redesign.
 const shop=elements.get('shop');

@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const TEAMS=['DOO','LG','LOT','SAM','SSG','NC','HAN','KIA'], GRADES=['브론즈','실버','골드','코랄','다이아몬드'];
-const TARGET=[17,17,17,17,12], CAPS=[4,4,4,4,3], TEAM_TARGET=10, TOTAL=80;
+const TARGET=[17,17,17,17,12], CAPS=[5,5,5,5,5], TEAM_TARGET=10, TOTAL=80;
 const cost=p=>GRADES.indexOf(p.grade);
 const matrix=()=>TEAMS.map(()=>Array(5).fill(0));
 const shuffled=(items,rng=Math.random)=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};

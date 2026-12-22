@@ -57,6 +57,7 @@ console.log('PASS: empty first board/bench/gear, 5 unbought offers, automatic lo
 const shop=elements.get('shop');
 assert.equal((shop.innerHTML.match(/class="offer-trait /g)||[]).length,15);
 assert.equal((shop.innerHTML.match(/class="portrait offer-portrait"/g)||[]).length,5);
+assert.equal((shop.innerHTML.match(/data-card-portrait/g)||[]).length,(shop.innerHTML.match(/<img /g)||[]).length);
 assert.equal((shop.innerHTML.match(/class="offer-footer"/g)||[]).length,5);
 assert.equal((shop.innerHTML.match(/class="offer-price"/g)||[]).length,5);
 assert(!shop.innerHTML.includes('class="offer-ownership'));

@@ -42,10 +42,19 @@ function layout(sw,sh,fw,fh,subject=null){
  const band=subject?.upperBand?subject.upperBand(frac):b;
  const bandWidth=Math.max(1,(band.right-band.left)*sw);
  const topPad=Math.min(3,fh*.035),horizontalPad=Math.min(2,fw*.035);
- // Scale to the upper-body height, but never crop wide faces/groups horizontally.
- const scale=Math.min((fh-topPad)/(bh*frac),(fw-horizontalPad*2)/bandWidth);
+ // Fill the full card height even for wide/short cutouts. Shoulder/body edges
+ // may leave the frame; prefer keeping the upper (head) region visible.
+ const head=subject?.upperBand?subject.upperBand(.27):b;
+ const headWidth=Math.max(1,(head.right-head.left)*sw);
+ const fillScale=(fh-topPad+1)/bh;
+ const upperScale=(fh-topPad)/(bh*frac);
+ const scale=Math.max(fillScale,Math.min(upperScale,(fw*1.22)/bandWidth,(fw-horizontalPad*2)/headWidth));
  const width=sw*scale,height=sh*scale;
- const cx=(band.left+band.right)/2;
+ const headCenter=(head.left+head.right)/2,bodyCenter=(band.left+band.right)/2;
+ let cx=headCenter*.75+bodyCenter*.25;
+ // Keep the detected upper region on screen whenever it fits at the fill scale.
+ const half=(fw/2-horizontalPad)/width;
+ cx=head.right-head.left<=2*half?clamp(cx,head.right-half,head.left+half):headCenter;
  return {width,height,left:fw/2-cx*width,top:topPad-b.top*height,scale,upperFraction:frac};
 }
 function subjectFor(img){
@@ -73,6 +82,7 @@ function fit(img){
  img.style.setProperty('--portrait-left',l.left.toFixed(2)+'px');
  img.style.setProperty('--portrait-top',l.top.toFixed(2)+'px');
  img.classList.add('portrait-fitted');
+ frame.classList.add('portrait-loaded');
  return true;
 }
 function refresh(){

@@ -637,13 +637,14 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 @media(max-width:650px){.arena{aspect-ratio:1.37;min-height:230px}.arena-top,.arena-bottom{min-height:25px;padding:6px 7px}.side .panelhead{min-height:32px;padding:7px}.bench-grid{gap:3px}.bench-slot{height:39px}.bench,.shop-panel{padding:6px}.shop-grid .offer,.shop-grid .offer.bought{border-radius:5px}.shophead .shop-money{border-radius:6px}.grid .token .tlabel{max-width:48px}}
 
 
-/* Adaptive shop portrait framing: never anchor a tall photo to its cropped center. */
+/* Adaptive shop portrait framing: fill the card height, prioritize the upper region. */
 .shop-grid .offer-middle>.offer-portrait{mask-image:linear-gradient(90deg,transparent 0%,#000 13%,#000 100%)}
 .shop-grid .offer-middle>.offer-portrait img{
  inset:auto;top:0;left:50%;width:auto;height:164%;max-width:112%;max-height:none;
  transform:translateX(-50%);object-fit:contain;object-position:center top;
  mask-image:none;background:transparent;
 }
+.shop-grid .offer-middle>.offer-portrait.portrait-loaded .fback{visibility:hidden}
 .shop-grid .offer-middle>.offer-portrait img.portrait-fitted{
  width:var(--portrait-width);height:var(--portrait-height);
  left:var(--portrait-left);top:var(--portrait-top);
@@ -690,7 +691,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 <script src="../rkbo-dynamic-data.js?v=google-admin-1"></script>
 <script src="phase-clock.js?v=1"></script>
 <script src="board-geometry.js?v=2"></script>
-<script src="portrait-frame.js?v=1"></script>
+<script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
 <script src="game.js?v=tactics-skills-1"></script>
 </body></html>

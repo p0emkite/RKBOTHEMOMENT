@@ -13,23 +13,23 @@ console.log('PASS: monotonic deadlines, late tick, phase rearm, one-shot expiry,
 
 // Execute the actual game JS in a lightweight DOM fixture with a controlled clock.
 // Rendering HTML/state is exercised; canvas drawing and audio are stubbed.
-let t=0;const elements=new Map(),store=new Map();
+let t=0,hit=null;const elements=new Map(),store=new Map();
 const noop=()=>{};const ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop}),createLinearGradient:()=>({addColorStop:noop}),measureText:()=>({width:20})},{get:(o,k)=>k in o?o[k]:noop,set:(o,k,v)=>(o[k]=v,true)});
 function elem(id){
  const cls=new Set();let markup='';
- const e={id,dataset:{},style:{setProperty:noop},clientWidth:960,clientHeight:480,children:[],classList:{add:(...a)=>a.forEach(x=>cls.add(x)),remove:(...a)=>a.forEach(x=>cls.delete(x)),contains:x=>cls.has(x),toggle:(x,v)=>{if(v??!cls.has(x))cls.add(x);else cls.delete(x)}},addEventListener:noop,querySelectorAll:()=>[],querySelector:()=>null,getContext:()=>ctx,contains:()=>false,hasAttribute:()=>false,setAttribute:noop};
+ const e={id,dataset:{},style:{setProperty:noop},clientWidth:960,clientHeight:480,children:[],classList:{add:(...a)=>a.forEach(x=>cls.add(x)),remove:(...a)=>a.forEach(x=>cls.delete(x)),contains:x=>cls.has(x),toggle:(x,v)=>{if(v??!cls.has(x))cls.add(x);else cls.delete(x)}},addEventListener:noop,querySelectorAll:()=>[],querySelector:()=>null,remove:noop,appendChild:noop,setPointerCapture:noop,hasPointerCapture:()=>false,releasePointerCapture:noop,getContext:()=>ctx,contains:()=>false,hasAttribute:()=>false,setAttribute:noop};
  Object.defineProperty(e,'innerHTML',{get:()=>markup,set:v=>{markup=v;for(const m of v.matchAll(/id="([^"]+)"/g)){if(!elements.has(m[1]))elements.set(m[1],elem(m[1]))}}});
  return e;
 }
 for(const m of html.matchAll(/id="([^"]+)"/g))elements.set(m[1],elem(m[1]));
 elements.get('speedButtons').children=[1,2,4].map(v=>Object.assign(elem('speed'+v),{dataset:{speed:String(v)}}));
-const context=vm.createContext({console,performance:{now:()=>t},document:{getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:noop},Image:class{},matchMedia:()=>({matches:true}),requestAnimationFrame:()=>1,cancelAnimationFrame:noop,setInterval:noop,setTimeout:noop,clearTimeout:noop,devicePixelRatio:1,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},location:{origin:'https://rtm.test'},parent:{postMessage:noop},addEventListener:noop,alert:noop,confirm:()=>true});
+const context=vm.createContext({console,performance:{now:()=>t},document:{getElementById:id=>elements.get(id)||null,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:noop,elementFromPoint:()=>hit,createElement:tag=>elem(tag),body:elem('body')},Image:class{},matchMedia:()=>({matches:true}),requestAnimationFrame:()=>1,cancelAnimationFrame:noop,setInterval:noop,setTimeout:noop,clearTimeout:noop,devicePixelRatio:1,innerWidth:390,innerHeight:844,scrollBy:noop,localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},location:{origin:'https://rtm.test'},parent:{postMessage:noop},addEventListener:noop,alert:noop,confirm:()=>true});
 context.window=context;
 for(const file of ['roster.js','players.js','phase-clock.js','board-geometry.js','skills.js','league-stages.js'])vm.runInContext(read(file),context,{filename:file});
 const source=read('game.js').replace(/setInterval\(pollPhase,125\);document\.addEventListener\('visibilitychange',pollPhase\);\s*startNew\(true\);\s*$/,'');
 vm.runInContext(source,context,{filename:'game.js'});
 const run=x=>vm.runInContext(x,context);
-run("soundOn=false;drawBattle=()=>{};combatSfx=()=>{};clearFusion=()=>{};clearDrag=()=>{};PLAYERS=ROSTER.complete(ALL_PLAYERS,[ALL_PLAYERS[0].id]).map(id=>byId[id]);COSTPOOL=Array.from({length:6},(_,i)=>PLAYERS.filter(p=>p.cost===i));favoriteId=ALL_PLAYERS[0].id;beginGame()");
+run("soundOn=false;drawBattle=()=>{};combatSfx=()=>{};clearFusion=()=>{};PLAYERS=ROSTER.complete(ALL_PLAYERS,[ALL_PLAYERS[0].id]).map(id=>byId[id]);COSTPOOL=Array.from({length:6},(_,i)=>PLAYERS.filter(p=>p.cost===i));favoriteId=ALL_PLAYERS[0].id;beginGame()");
 assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('s.gold'),12);assert.equal(run('s.shop.filter(Boolean).length'),5);assert.equal(run('s.phase'),'prep');
 assert.equal((elements.get('grid').innerHTML.match(/neutral-token/g)||[]).length,2);assert.equal(run('active().length'),0);assert.equal(run('roundLabel()'),'1-2');assert(run('s.opp.neutral'));
 assert.equal((elements.get('grid').innerHTML.match(/class="cell hex-cell /g)||[]).length,56);
@@ -134,6 +134,58 @@ run('beginGame();s.units=PLAYERS.slice(0,5).map((p,i)=>newUnit(p,"bench:"+i))');
 assert.equal(run('active().length'),3);assert.equal(run('bench().length'),2);assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),3);
 run('beginGame()');
 console.log('PASS: timed leftmost bench auto-fill, original slot preservation, empty board rescue, all 10 level caps, XP, AI capacity.');
+
+// Pointer events share the same validated actions on mouse and touch.
+function pointerSource(kind,index,sourceId){
+ const e=elem('source');e.dataset[kind==='buy'?'buy':kind==='item'?'item':'unit']=String(index);e.closest=sel=>{
+  if(sel==='#shop,#inventory,#grid,#benchGrid')return elements.get(sourceId);
+  if(kind==='buy'&&sel==='[data-buy]'||kind==='item'&&sel==='[data-item]'||kind==='unit'&&sel==='.token[data-unit]:not(.enemy-token)')return e;
+  return null
+ };return e
+}
+function targetSlot(slot){const e=elem('target');e.dataset.slot=slot;e.closest=sel=>sel==='[data-slot]'?e:null;return e}
+function pointer(kind,source,index,dest,sourceId,pointerType='mouse'){
+ const origin=pointerSource(kind,index,sourceId),evt={button:0,isPrimary:true,pointerId:1,pointerType,target:origin,clientX:100,clientY:500,preventDefault:noop};
+ context.evt=evt;run('dragDown(evt)');assert(run('!!dragState&&!dragState.active'));
+ hit=dest;context.evt={...evt,clientX:190,clientY:280};run('dragMove(evt)');assert(run('dragState.active'));assert(run('!!dragGhost'));
+ run('dragUp(evt)');assert.equal(run('dragState'),null);assert.equal(run('dragGhost'),null)
+}
+run('beginGame();s.shop=Array(5).fill(COSTPOOL[1][0].id);s.gold=50;render()');
+pointer('buy',null,0,targetSlot('board:9'),'shop');
+assert.equal(run('s.gold'),49);assert.equal(run('active()[0].slot'),'board:9');assert.equal(run('s.shop[0]'),null);
+pointer('buy',null,1,targetSlot('bench:6'),'shop','touch');
+assert.equal(run('s.gold'),48);assert.equal(run('bench()[0].slot'),'bench:6');
+pointer('buy',null,2,targetSlot('board:9'),'shop');
+assert.equal(run('s.gold'),48);assert(run('s.shop[2]!==null'));
+pointer('buy',null,2,targetSlot('board:10'),'shop');
+assert.equal(run('s.gold'),47);assert.equal(run('s.units.length'),1);assert.equal(run('s.units[0].star'),2);assert.equal(run('s.units[0].slot'),'board:9');
+// Drag equipment without selecting a player, then to a benched player; third item blocked.
+run('s.inventory=[ITEMS[0].id,ITEMS[1].id,ITEMS[2].id,ITEMS[3].id];s.selected=null;s.units.push(newUnit(PLAYERS[2],"bench:2"));render()');
+pointer('item',null,0,targetSlot('board:9'),'inventory','touch');
+pointer('item',null,0,targetSlot('board:9'),'inventory');
+assert.equal(run('at("board:9").items.length'),2);assert.equal(run('s.inventory.length'),2);
+pointer('item',null,0,targetSlot('board:9'),'inventory');
+assert.equal(run('s.inventory.length'),2);
+pointer('item',null,0,targetSlot('bench:2'),'inventory');
+assert.equal(run('at("bench:2").items.length'),1);assert.equal(run('s.inventory.length'),1);
+pointer('item',null,0,targetSlot('board:0'),'inventory');assert.equal(run('s.inventory.length'),1);
+// Drag previously owned units, including a swap; empty or invalid drops do not destroy inventory.
+const moving=run('at("bench:2").uid');pointer('unit',null,moving,targetSlot('board:12'),'benchGrid');assert.equal(run('at("board:12").uid'),moving);assert.equal(run('at("board:12").items.length'),1);
+run('s.gold=50;s.level=3;s.units=Array.from({length:9},(_,i)=>newUnit(PLAYERS[i+10],"bench:"+i));s.shop=[COSTPOOL[1][0].id,...s.shop.slice(1)];render()');
+assert.equal(run('purchaseBlock(s.shop[0])'),'벤치 만석');
+pointer('buy',null,0,targetSlot('board:4'),'shop');assert.equal(run('active().length'),1);assert.equal(run('bench().length'),9);
+run('s.level=1;s.shop[0]=COSTPOOL[1][0].id;render()');
+assert.equal(run('purchaseBlock(s.shop[0],"board:5")'),'출전 정원 초과');
+run('s.level=2;s.gold=0;render()');assert.equal(run('purchaseBlock(s.shop[0],"board:5")'),'골드 부족');
+// A stale drag cannot spend gold after a reroll/round transition.
+run('s.gold=50;let beforeDrag={kind:"buy",index:0,id:s.shop[0],game:s,round:s.round};s.shop[0]=COSTPOOL[1][1].id');
+assert.equal(run('completeDrag(beforeDrag,"board:5")'),false);assert.equal(run('s.gold'),50);
+// Verify interest at every threshold and that each combat pays based on pre-income gold only.
+for(const [g,expected] of [[0,0],[9,0],[10,1],[19,1],[20,2],[29,2],[30,3],[39,3],[40,4],[49,4],[50,5],[100,5]]){assert.equal(run('interestFor('+g+')'),expected)}
+run('beginGame();s.gold=49;render()');assert.equal(elements.get('interestValue').textContent,'+4');assert.equal((elements.get('interestPips').innerHTML.match(/class="on"/g)||[]).length,4);
+run('s.phase="result";s.lastResult={kind:"neutral",won:true};s.gold=49;let expectedIncome=roundIncome().base+4+roundIncome().streak+roundIncome().win;nextRound()');assert.equal(run('s.gold'),49+run('expectedIncome'));assert.equal(run('roundIncome().save'),5);
+run('beginGame()');
+console.log('PASS: mouse/touch drag buy, exact board/bench slots, merge, blocked/occupied drops, direct buy with full bench, item drag, move, stale source and all interest thresholds.');
 
 // Verify the shop UI still exposes all actionable state after the visual redesign.
 const shop=elements.get('shop');

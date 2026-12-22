@@ -688,16 +688,34 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 .draft-card.taken{opacity:.42;cursor:default}.draft-card em{font-size:10px;color:#d4dce1;font-style:normal}
 @media(max-width:650px){.round-timeline{gap:2px}.round-step{font-size:8px}.round-step small{font-size:7px}.draft-grid{gap:6px}.draft-card{padding:6px 3px;gap:3px}.draft-card .portrait{width:40px;height:40px}.draft-card b{font-size:11px}.draft-card small,.draft-card span,.draft-card em{font-size:9px}}
 
+
+/* Pointer-driven drag works with mouse, pen and touch without native image dragging. */
+.offer[data-buy]:not(:disabled),.item[data-item]:not(:disabled),.token[data-unit]:not(.enemy-token){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.drag-source{opacity:.42!important;cursor:grabbing!important}
+.drag-preview{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:68px;max-width:125px;padding:7px 9px;border:1px solid var(--drag-color,#b3d8ce);border-radius:8px;background:#10222def;color:#f7e9c9;box-shadow:0 7px 24px #000b;font-size:11px;text-align:center;will-change:transform}
+.drag-preview .portrait{width:43px;height:43px;border-color:var(--drag-color,#b3d8ce)}
+.drag-preview b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-preview.invalid{border-color:#f28f86;background:#422930eb}
+.drag-item-icon{font-size:26px}
+#sellBtn.dropok{border-color:#ffad99!important;background:#814843!important;box-shadow:0 0 0 2px #ff947455}
+#sellBtn.dropbad{border-color:#ec9389!important;opacity:.65}
+.interest-meter{display:flex;flex-direction:column;align-items:center;gap:3px;padding-left:3px;color:#dfc58a;flex:none;line-height:1;min-width:21px}
+.interest-meter b{font-size:10px;font-weight:850;font-variant-numeric:tabular-nums}
+#interestPips{display:flex;gap:2px;align-items:center}
+#interestPips i{width:4px;height:5px;border-radius:1px;background:#54605b;box-shadow:0 0 0 1px #c4b88622}
+#interestPips i.on{background:#ecc76d;box-shadow:0 0 5px #ecc76d77}
+@media(max-width:650px){.shophead .shop-money{padding:2px 5px;gap:4px}.interest-meter{gap:2px;min-width:16px;padding-left:0}.interest-meter b{font-size:9px}#interestPips{gap:1px}#interestPips i{width:3px;height:4px}.drag-preview{padding:5px 7px}}
+
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark">R</div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
 <section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 1-2</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
 <div class="topmeta"><span class="pill season" id="poolBadge">60차 · 선수 풀 로딩</span><div class="speed" id="speedButtons" aria-label="전투 속도"><button data-speed="1">×1</button><button class="on" data-speed="2">×2</button><button data-speed="4">×4</button></div><button class="btn small flat" id="soundBtn" title="효과음 켜기/끄기">소리 켬</button><button class="btn small flat" id="helpBtn">조작법</button><button class="btn small flat" id="restartBtn">새 게임</button></div></header>
-<main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">팀 시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>선수 선택 후 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
+<main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">팀 시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>끌어서 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
 <div class="center">
 <section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="countdown" id="boardWatermark" aria-hidden="true"></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="ownCount">MY TEAM</span><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
 <div class="command-deck"><section class="panel bench"><div class="bench-head"><span><b>벤치</b> <span id="benchCount"></span><span id="benchWarning" class="bench-warning" hidden> · 만석</span></span><button id="sellBtn" class="btn small danger" title="선택한 선수 판매 (E) 또는 선수 드래그" disabled>선택 선수 판매</button></div><div class="bench-grid" id="benchGrid"></div></section>
-<section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">12</span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
+<section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">12</span><span id="interestMeter" class="interest-meter" aria-label="예상 이자"><b id="interestValue">+1</b><span id="interestPips" aria-hidden="true"></span></span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
 <div class="shop-deck"><div class="shop-controls"><div class="xpwrap"><span class="xptext" id="levelText">Lv. 3</span><div class="progressbar"><span id="xpBar"></span></div><span class="xptext" id="xpText">0/5</span></div><button class="btn" id="xpBtn" title="경험치 구매 (F)">＋ 경험치 · 4G</button><button class="btn gold" id="rollBtn" title="새로고침 (D/R)">↻ 새로고침 · 2G</button></div><div class="shop-grid" id="shop"></div></div>
 </section></div><div class="bottom-note">RTM 60차 원본 선수 기록 · 경기 능력치와 전투 규칙은 본 게임용으로 변환한 값</div></div>
 <aside class="side right"><section class="panel"><div class="panelhead">순위표 <small>8인 리그</small></div><div class="sbody standings" id="standings"></div></section><section class="panel details"><div class="panelhead">선수 정보 <small>클릭해서 상세보기</small></div><div class="sbody" id="detail"></div></section><section class="panel"><div class="panelhead">경기 기록</div><div class="sbody log" id="logs"></div></section></aside></main></div>
@@ -717,5 +735,5 @@ body{background:radial-gradient(ellipse at 50% -20%,#253b49 0,transparent 48%),#
 <script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
 <script src="league-stages.js?v=1"></script>
-<script src="game.js?v=auto-deploy-10"></script>
+<script src="game.js?v=drag-interest-1"></script>
 </body></html>

@@ -49,3 +49,21 @@ assert.equal(run('s.round'),3);assert.equal(run('s.phase'),'choice');assert.equa
 t+=20000;run('pollPhase()');assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),1);assert.equal(run('phaseClock.read().seconds'),30);
 run('beginGame()');assert.equal(run('s.round'),1);assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('phaseClock.read().seconds'),35);
 console.log('PASS: empty first board/bench/gear, 5 unbought offers, automatic loss with no deployed units, automatic next round, timed battle with recruited unit, auto reward and clean restart.');
+
+// Verify the shop UI still exposes all actionable state after the visual redesign.
+const shop=elements.get('shop');
+assert.equal((shop.innerHTML.match(/class="offer-trait /g)||[]).length,15);
+assert.equal((shop.innerHTML.match(/class="portrait offer-portrait"/g)||[]).length,5);
+assert.equal((shop.innerHTML.match(/class="offer-footer"/g)||[]).length,5);
+assert.equal((shop.innerHTML.match(/class="offer-price"/g)||[]).length,5);
+assert(!shop.innerHTML.includes('class="offer-ownership'));
+run('s.shop=Array(5).fill(COSTPOOL[1][0].id);renderShop();buy(0)');
+assert(shop.innerHTML.includes('class="offer-ownership owned"'));
+run('buy(1)');
+assert(shop.innerHTML.includes('class="offer-ownership ready"'));
+assert(shop.innerHTML.includes('영입 시 2성'));
+assert(shop.innerHTML.includes('data-scout='));
+assert.equal((html.match(/id="gold"/g)||[]).length,1);
+assert(html.includes('grid-template-areas:"odds money tools"'));
+assert(html.includes('grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)'));
+console.log('PASS: five photo/right cards, three left traits each, name & price footer, owned and immediate merge highlights, centered gold grid and scouting access.');

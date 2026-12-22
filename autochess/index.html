@@ -736,7 +736,7 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 .arena-top{margin-bottom:3px}
 .arena-bottom{margin-top:3px}
 .arena{background:#132c21;isolation:isolate;border:1px solid #47675250;border-radius:12px;box-shadow:0 14px 35px #0005;overflow:hidden}
-.arena .field{inset:0;background-image:linear-gradient(180deg,#040d1012,transparent 30%,#061a1212),url('arena/ballpark.webp');background-size:100% 100%;background-position:center;background-repeat:no-repeat;box-shadow:inset 0 0 50px #06151266}
+.arena .field{inset:0;background-image:linear-gradient(180deg,#040d1012,transparent 30%,#061a1212),url('arena/ballpark-hq.webp');background-size:100% 100%;background-position:center;background-repeat:no-repeat;box-shadow:inset 0 0 50px #06151266}
 .arena .field:before,.arena .field:after,.stadium-trim,.pitch-center,.field-base{display:none}
 .field .park-logo{position:absolute;left:50%;top:51%;height:30%;max-height:220px;max-width:29%;width:auto;aspect-ratio:1;object-fit:contain;transform:translate(-50%,-50%) scaleX(1.12);opacity:.55;filter:grayscale(1) sepia(.32) brightness(.94);mix-blend-mode:screen;pointer-events:none;user-select:none}
 .grid .hex-cell:before{inset:1.25px;background:#d6e0b63a;transition:opacity .25s,background .12s}
@@ -868,7 +868,7 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 @media(min-width:851px){
  .app{
   --hud-side:clamp(112px,10.3vw,202px);
-  --stadium-art:linear-gradient(180deg,#07100d36,transparent 21%,transparent 65%,#0913169c),url('arena/ballpark.webp');
+  --stadium-art:linear-gradient(180deg,#07100d36,transparent 21%,transparent 65%,#0913169c),url('arena/ballpark-hq.webp');
   position:relative;isolation:isolate;padding:0;min-height:480px;height:100dvh;width:100%;max-width:none;
   background-color:#142718;background-image:var(--stadium-art);background-position:center,center 45%;background-size:100% 100%,max(100%,158vh) auto;background-repeat:no-repeat;
  }
@@ -946,14 +946,59 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
  .field .park-logo{height:36%;max-width:39%}
 }
 
+
+/* Field-first HUD: scalable paint, readable formation capacity, and a full-size reserve row. */
+.field .park-logo{filter:none;mix-blend-mode:normal;opacity:.52}
+.board-capacity{position:absolute;z-index:1;left:50%;top:var(--capacity-y,24%);transform:translate(-50%,-50%);pointer-events:none;text-align:center;white-space:nowrap;user-select:none}
+.board-capacity[hidden]{display:none}
+.board-capacity #ownCount{display:block;color:#a3f0afdb;font-size:var(--capacity-size,clamp(36px,7vh,84px));line-height:.95;font-weight:950;letter-spacing:-.06em;font-variant-numeric:tabular-nums;-webkit-text-stroke:1px #d4ffd493;text-shadow:0 2px 6px #153a1ba3}
+.board-capacity #ownCount.capacity-full{color:#bdc6bd9c;-webkit-text-stroke:1px #d9e1d883;text-shadow:0 2px 5px #17241a5e}
+.arena-bottom #boardHint{flex:1;text-align:center}
+.arena-bottom #ownPower{margin-left:auto}
+.left #traits{display:flex;flex-direction:column;gap:3px}
+#traits .trait{grid-template-columns:clamp(25px,2.1vw,34px) minmax(0,1fr) auto;gap:5px;padding:5px 4px;border:1px solid transparent;border-radius:5px;background:#0b1e1bd9;min-height:42px}
+#traits .trait.on{border-color:#91d7b569;background:linear-gradient(100deg,#285e47c9,#102820ed);box-shadow:inset 2px 0 #88e3a9}
+#traits .trait .ticon{width:100%;height:auto;aspect-ratio:1;border-color:#809b914b;color:#acb8b2;background:#1b302b;border-radius:6px;font-size:clamp(8px,.65vw,11px)}
+#traits .trait:not(.on) .tname{color:#a7b7b0}
+#traits .trait.on .ticon{color:#e6f5db;border-color:var(--trait);background:#285944}
+#traits .trait .tname{font-size:clamp(11px,.79vw,14px);line-height:1.22}
+.trait-ladder{display:flex;align-items:center;gap:3px;margin-top:3px;white-space:nowrap}
+.trait-step{font-size:10px;line-height:1.25;color:#a1afa5;font-weight:750;font-variant-numeric:tabular-nums}
+.trait-step.met{color:#b3f1b9}
+.trait-step.next{color:#e9f5e8}
+.trait-divider{color:#687e72;font-size:9px}
+.trait-live-count{font-size:clamp(12px,1vw,17px);line-height:1;font-weight:900;color:#b2c0b7;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trait-live-count small{font-size:.71em;color:#86998b;font-weight:700}
+.trait.on .trait-live-count{color:#c0fac5}
+.trait.on .trait-live-count small{color:#c0d7c1}
+#traits .emptyhint{font-size:11px}
+.bench-slot{height:clamp(55px,8.4vh,100px)}
+.bench-slot .token{width:clamp(40px,6.7vh,83px);max-width:82%}
+@media(min-width:851px){
+ .bench-head{margin-bottom:4px;font-size:clamp(11px,.8vw,14px)}
+ .bench-slot {height:clamp(55px,8.4vh,100px);background:linear-gradient(155deg,#71826b9c,#283e31b8);box-shadow:inset 0 1px 0 #d5e3c139,0 3px 9px #07160f55}
+ .bench-slot .token{width:clamp(40px,6.7vh,83px)}
+ .bench-slot .token .tlabel{font-size:clamp(9px,.74vw,13px);max-width:112px}
+}
+@media(min-width:851px) and (max-height:650px){
+ .bench-slot{height:49px}.bench-slot .token{width:35px}.bench-head{font-size:10px}
+ #traits .trait{min-height:34px;padding-block:3px}
+}
+@media(max-width:850px){
+ .bench-slot{height:56px}.bench-slot .token{width:43px;max-width:88%}
+ .left #traits{display:flex;flex-direction:column}
+ .board-capacity #ownCount{-webkit-text-stroke:.5px #d4ffd493}
+ .board-capacity #ownCount.capacity-full{-webkit-text-stroke:.5px #d9e1d883}
+}
+
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark"><img src="../assets/rkbo-archive-logo.webp" alt="RKBO"></div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
 <section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 1-2</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
 <div class="topmeta"><span class="pill season" id="poolBadge">60차 · 선수 풀 로딩</span><div class="speed" id="speedButtons" aria-label="전투 속도"><button data-speed="1">×1</button><button class="on" data-speed="2">×2</button><button data-speed="4">×4</button></div><button class="btn small flat" id="soundBtn" title="효과음 켜기/끄기">소리 켬</button><button class="btn small flat" id="helpBtn">조작법</button><button class="btn small flat" id="restartBtn">새 게임</button></div></header>
-<main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">팀 시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>끌어서 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
+<main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>끌어서 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
 <div class="center">
-<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="../assets/rkbo-archive-logo.webp" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="countdown" id="boardWatermark" aria-hidden="true"></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="ownCount">MY TEAM</span><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
+<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="arena/rkbo-field-mark.svg" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="board-capacity" id="boardWatermark" role="status" aria-live="polite"><span id="ownCount">0/1</span></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
 <div class="command-deck"><section class="panel bench"><div class="bench-head"><span><b>벤치</b> <span id="benchCount"></span><span id="benchWarning" class="bench-warning" hidden> · 만석</span></span><button id="sellBtn" class="btn small danger" title="선택한 선수 판매 (E) 또는 선수 드래그" disabled>선택 선수 판매</button></div><div class="bench-grid" id="benchGrid"></div></section>
 <section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">2</span><span id="interestMeter" class="interest-meter" aria-label="예상 이자"><b id="interestValue">+0</b><span id="interestPips" aria-hidden="true"></span></span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
 <div class="shop-deck"><div class="shop-controls"><div class="xpwrap"><span class="xptext" id="levelText">Lv. 1</span><div class="progressbar"><span id="xpBar"></span></div><span class="xptext" id="xpText">0/2</span></div><button class="btn" id="xpBtn" title="경험치 구매 (F)">＋ 경험치 · 4G</button><button class="btn gold" id="rollBtn" title="새로고침 (D/R)">↻ 새로고침 · 2G</button></div><div class="shop-grid" id="shop"></div></div>
@@ -975,5 +1020,5 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 <script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
 <script src="league-stages.js?v=1"></script>
-<script src="game.js?v=ballpark-closeup-2"></script>
+<script src="game.js?v=ballpark-hud-3"></script>
 </body></html>

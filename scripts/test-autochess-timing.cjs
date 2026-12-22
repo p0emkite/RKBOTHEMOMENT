@@ -30,6 +30,7 @@ const source=read('game.js').replace(/setInterval\(pollPhase,125\);document\.add
 vm.runInContext(source,context,{filename:'game.js'});
 const run=x=>vm.runInContext(x,context);
 run("soundOn=false;drawBattle=()=>{};combatSfx=()=>{};clearFusion=()=>{};PLAYERS=ROSTER.complete(ALL_PLAYERS,[ALL_PLAYERS[0].id]).map(id=>byId[id]);COSTPOOL=Array.from({length:6},(_,i)=>PLAYERS.filter(p=>p.cost===i));favoriteId=ALL_PLAYERS[0].id;beginGame()");
+assert.equal(elements.get('ownCount').textContent,'0/1');assert(!elements.get('ownCount').classList.contains('capacity-full'));assert(!elements.get('boardWatermark').hidden);
 assert.equal(run('s.units.length'),0);assert.equal(run('s.inventory.length'),0);assert.equal(run('s.gold'),2);assert.equal(run('s.level'),1);assert.equal(run('s.shop.filter(Boolean).length'),5);assert.equal(run('s.phase'),'prep');
 assert.equal((elements.get('grid').innerHTML.match(/neutral-token/g)||[]).length,2);assert.equal(run('active().length'),0);assert.equal(run('roundLabel()'),'1-2');assert(run('s.opp.neutral'));
 assert.equal((elements.get('grid').innerHTML.match(/class="cell hex-cell /g)||[]).length,56);
@@ -38,7 +39,7 @@ assert.equal((elements.get('benchGrid').innerHTML.match(/data-slot="bench:/g)||[
 assert(!elements.get('benchGrid').innerHTML.includes('data-unit='));
 assert.equal(run('phaseClock.read().seconds'),35);
 t=34999;run('pollPhase()');assert.equal(run('s.phase'),'prep');
-t=35000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),0);
+t=35000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),0);assert(elements.get('boardWatermark').hidden);
 run('tick(.05)');assert.equal(run('combat.result.won'),false);run('endCombat()');
 assert.equal(run('s.phase'),'result');assert.equal(run('s.hp'),100);assert.equal(run('s.losses'),0);assert.equal(run('s.pveLosses'),1);assert.equal(run('s.deferredLoot.length'),2);assert(run('s.bots.every(b=>b.hp===100&&b.wins===0&&b.losses===0)'));assert.equal(run('phaseClock.read().seconds'),5);
 t+=4999;run('pollPhase()');assert.equal(run('s.phase'),'result');
@@ -268,3 +269,22 @@ const matches=run(`(()=>{
 })()`);
 assert(matches>0);
 console.log('PASS: 24 complete ten-v-ten signature-skill matches, '+matches+' skill casts.');
+
+// Field-watermark capacity and compact trait rows are live; bench and duplicates
+// must not activate a synergy or falsely inflate its count.
+run('beginGame();s.level=1;let hudP=PLAYERS[0];s.units=[newUnit(hudP,"board:27"),newUnit(hudP,"bench:0")];render()');
+assert.equal(elements.get('ownCount').textContent,'1/1');
+assert(elements.get('ownCount').classList.contains('capacity-full'));
+assert.equal((elements.get('traits').innerHTML.match(/data-trait=/g)||[]).length,3);
+assert.equal(elements.get('traitCount').textContent,'0 활성');
+assert.equal((elements.get('traits').innerHTML.match(/trait-live-count">1<small>/g)||[]).length,3);
+run('s.level=3;let hudQ=PLAYERS.find(p=>p.id!==hudP.id&&p.team===hudP.team);s.units.push(newUnit(hudQ,"board:26"));render()');
+assert.equal(elements.get('ownCount').textContent,'2/3');
+assert(!elements.get('ownCount').classList.contains('capacity-full'));
+assert.match(elements.get('traits').innerHTML,/^<div class="trait on"/);
+assert(elements.get('traits').innerHTML.includes('trait-step met'));
+assert(run('counts(active())[hudP.team]===2'));
+run('move(s.units.find(u=>u.id===hudQ.id).uid,"bench:1")');
+assert.equal(elements.get('ownCount').textContent,'1/3');
+assert.equal(elements.get('traitCount').textContent,'0 활성');
+console.log('PASS: field capacity open/full, phase visibility, distinct on-field synergy counts, active-first sorting, bench transfer.');

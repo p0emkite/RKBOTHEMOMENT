@@ -79,7 +79,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .arena-bottom{border-top:1px solid #45615f}
 #enemyLabel{color:#f0b8a7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #enemyStrength,#ownPower{font-variant-numeric:tabular-nums;color:#b4c7c7;font-weight:750;white-space:nowrap}
-#ownCount{color:#a8e3d3;font-size:11px;white-space:nowrap}#ownCount.capacity-full{color:#e9d4a5}
+#ownCount{color:#a8e3d3;font-size:11px;white-space:nowrap}
 #boardHint{font-weight:500;color:#819d9c;text-align:center;font-size:10px}
 .arena{position:relative;height:clamp(260px,calc(100dvh - 430px),620px);isolation:isolate;overflow:hidden;background:#142e31}
 .field{position:absolute;inset:0;pointer-events:none;background:
@@ -121,7 +121,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .bench{padding:8px 12px 9px;border-bottom:1px solid #3d5159}
 .bench-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:#91a9b1;font-size:10px}
 .bench-head b{color:#d6e3e3;letter-spacing:.015em;font-size:12px;margin-right:4px}
-.bench-warning,.capacity-full{color:#e6bd83!important;font-weight:850}
+.bench-warning,#benchCount.capacity-full{color:#e6bd83!important;font-weight:850}
 .bench-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .bench-slot{position:relative;min-width:0;height:56px;display:grid;place-items:center;background:linear-gradient(180deg,#0a141b,#101f28);border:1px solid #34454e;border-bottom:2px solid #243c47;border-radius:3px;cursor:pointer}
 .bench-slot .token{width:41px;max-width:65%}.bench-slot:hover{border-color:#547b7c;background:#182d33}
@@ -991,14 +991,113 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
  .board-capacity #ownCount.capacity-full{-webkit-text-stroke:.5px #d9e1d883}
 }
 
+
+/* RKBO's original 1254px badge — field paint uses the true artwork, never a traced thumbnail. */
+.mark img{clip-path:circle(48.4%)}
+.field .park-logo{clip-path:circle(48.4%);filter:grayscale(1) contrast(2.2) sepia(.16);mix-blend-mode:screen;opacity:.46;image-rendering:auto}
+/* Equipment and club synergies form independent vertical rails on the left. */
+.side.left{
+ --gear-size:clamp(31px,4.7vh,45px);
+ display:grid;grid-template-columns:calc(var(--gear-size) + 6px) minmax(0,1fr);
+ grid-template-areas:"gear synergy" "gear coaches";grid-template-rows:auto auto;
+ align-items:start;align-content:start;gap:6px;min-width:0;
+}
+.side.left .gear-rail{grid-area:gear;min-width:0}
+.side.left .trait-rail{grid-area:synergy;min-width:0}
+.side.left .coach-rail{grid-area:coaches;min-width:0}
+.side.left .panel[hidden]{display:none!important}
+.side.left .panel{border:0;background:none;box-shadow:none;backdrop-filter:none;overflow:visible;border-radius:0}
+.rail-head{display:flex;justify-content:space-between;align-items:center;gap:3px;color:#e4eee4;min-height:20px;font-size:clamp(10px,.73vw,13px);font-weight:850;white-space:nowrap;text-shadow:0 1px 4px #091008,0 0 4px #061109}
+.rail-head small{color:#a5bdb1;font-size:9px;font-weight:700}
+.gear-rail .rail-head{justify-content:center;gap:3px}
+.gear-rail #inventory{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:var(--gear-size);
+ gap:4px;min-height:0;max-height:calc(var(--gear-size) * 10 + 36px);
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:3px;background:#0b211ddc;border:1px solid #90a79179;border-radius:8px;
+ box-shadow:0 4px 12px #0006,inset 0 1px 0 #9bb7a21c
+}
+.gear-rail #inventory .item,.gear-empty{
+ width:100%;height:100%;min-height:0;min-width:0;position:relative;display:grid;place-items:center;
+ border-radius:5px;border:1px solid #6f95807a;padding:0;margin:0
+}
+.gear-empty{background:linear-gradient(150deg,#0b191bbd,#0b191bdc);box-shadow:inset 0 1px 3px #0006}
+.gear-rail #inventory .item{
+ border-color:#91bda7;background:radial-gradient(ellipse at 60% 32%,#677d4f,#294337 70%,#122820);
+ box-shadow:inset 0 0 0 1px #b9d6ad27,0 2px 4px #0008;cursor:grab;touch-action:none
+}
+.gear-rail #inventory .item .ic{font-size:clamp(18px,3.1vh,30px);line-height:1;filter:drop-shadow(0 2px 2px #0008)}
+.gear-rail #inventory .item:hover:not(:disabled){border-color:#e2f5ba;background:radial-gradient(ellipse at 60% 32%,#87935e,#315344 72%,#213b27)}
+.gear-rail #inventory .item:active:not(:disabled){cursor:grabbing}
+.gear-rail #inventory .item:disabled{cursor:default;opacity:.78}
+.gear-stack{position:absolute;right:-1px;top:-1px;border-radius:0 4px 0 4px;padding:1px 4px;background:#e7d17e;color:#243222;line-height:1.15;font-size:10px;font-weight:950;border:1px solid #f4e6a7;box-shadow:0 1px 2px #0008}
+.trait-rail #traits{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.trait-rail #traits .trait{
+ position:relative;display:grid;grid-template-columns:clamp(22px,1.85vw,32px) minmax(0,1fr) auto;
+ align-items:center;gap:4px;min-height:var(--gear-size);padding:3px 4px;
+ border:1px solid #6f8c7854;border-left:2px solid #6b847b70;border-radius:5px 9px 9px 5px;
+ background:linear-gradient(100deg,#162923e8,#101e1ec9);box-shadow:0 1px 5px #0003;
+}
+.trait-rail #traits .trait:not(.on){border-color:#6a82785b;background:linear-gradient(100deg,#1c2a26dd,#192320a3)}
+.trait-rail #traits .trait.on{--tier-accent:#85bd87;border-color:color-mix(in srgb,var(--tier-accent) 68%,transparent);border-left-color:var(--tier-accent);background:linear-gradient(110deg,#29463bfa,#20372bd9);box-shadow:0 2px 7px #0005}
+.trait-rail #traits .trait.on[data-tier="2"]{--tier-accent:#b7d6e5;background:linear-gradient(110deg,#324b4bfa,#263a3bd9)}
+.trait-rail #traits .trait.on[data-tier="3"]{--tier-accent:#e2c48b;background:linear-gradient(110deg,#4b4536fa,#352f22d9)}
+.trait-rail #traits .trait .ticon{background:#1d3028;color:#aabdb1;border:1px solid #6a827c70;border-radius:50%;aspect-ratio:1;width:100%;height:auto;min-width:0;font-size:clamp(7px,.61vw,10px)}
+.trait-rail #traits .trait.on .ticon{background:color-mix(in srgb,var(--trait) 36%,#172f26);color:#f3fae7;border-color:var(--tier-accent)}
+.trait-rail #traits .trait.on .tname,.trait-rail #traits .trait.on .trait-live-count{color:#eff8e7}
+.trait-rail #traits .trait .tname{font-size:clamp(10px,.79vw,14px);overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.trait-rail #traits .trait-ladder{gap:2px;margin-top:2px}
+.trait-rail #traits .trait-step{font-size:clamp(8px,.6vw,11px);color:#9aad9e}
+.trait-rail #traits .trait-divider{font-size:8px}
+.trait-rail #traits .trait-step.met{color:var(--tier-accent,#b3e5a6);text-decoration:underline;text-underline-offset:2px}
+.trait-rail #traits .trait-live-count{color:#bfcdc2;font-size:clamp(12px,.9vw,16px)}
+.trait-rail #traits .trait-live-count small{display:none}
+.trait-rail #traits .trait:not(.on) .trait-live-count small{display:inline}
+.trait-rail #traits .emptyhint{padding:8px 6px;background:#132720b8;border-radius:6px;line-height:1.5;font-size:10px}
+.coach-rail .coach-list{display:flex;flex-direction:column;gap:4px}
+.coach-rail .coach-active{background:#233c2cde;border:1px solid #8eab735c;border-left:2px solid #c4af78;border-radius:5px;padding:5px;margin:0;font-size:10px;line-height:1.35}
+.coach-rail .coach-active b{font-size:11px;margin:0}
+.coach-rail .coach-active div{display:none}
+@media(min-width:851px){
+ .side.left{left:4px;top:clamp(71px,15vh,160px);width:clamp(110px,11.65vw,232px);max-height:calc(100% - clamp(75px,16vh,165px) - 9px);
+  overflow:auto;scrollbar-width:thin;grid-template-rows:minmax(0,auto) auto;
+ }
+ .trait-rail #traits{max-height:calc(100dvh - clamp(90px,18vh,180px) - 44px)}
+}
+@media(min-width:851px) and (max-width:1180px){
+ .side.left{--gear-size:clamp(28px,4.3vh,36px);gap:3px;grid-template-columns:calc(var(--gear-size) + 4px) minmax(0,1fr)}
+ .gear-rail #inventory{padding:2px;gap:3px}
+ .trait-rail #traits .trait{grid-template-columns:18px minmax(0,1fr) auto;gap:2px;padding:3px 2px}
+ .trait-rail #traits .trait-step{font-size:8px}.trait-rail #traits .trait-divider{display:none}
+ .trait-rail #traits .trait-live-count{font-size:11px}
+ .trait-rail #traits .trait-live-count small{font-size:8px}
+}
+@media(min-width:851px) and (max-height:650px){
+ .side.left{--gear-size:30px;top:65px;max-height:calc(100% - 72px)}
+ .trait-rail #traits{max-height:calc(100dvh - 120px)}
+}
+@media(max-width:850px){
+ .side.left{--gear-size:36px;width:100%;grid-template-columns:46px minmax(0,1fr);gap:8px;grid-template-areas:"gear synergy" "gear coaches"}
+ .side.left .rail-head{padding:0 4px;min-height:22px}
+ .trait-rail #traits{max-height:420px}
+ .trait-rail #traits .trait{grid-template-columns:32px minmax(0,1fr) auto;min-height:36px;padding:4px 8px}
+ .trait-rail #traits .trait .tname{font-size:13px}
+ .trait-rail #traits .trait-step{font-size:10px}
+ .trait-rail #traits .trait-live-count{font-size:14px}
+}
+
 </style></head>
 <body><div class="app">
-<header class="top"><div class="brand"><div class="mark"><img src="../assets/rkbo-archive-logo.webp" alt="RKBO"></div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
+<header class="top"><div class="brand"><div class="mark"><img src="../assets/rkbo-logo-hd.webp" alt="RKBO"></div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
 <section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 1-2</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
 <div class="topmeta"><span class="pill season" id="poolBadge">60차 · 선수 풀 로딩</span><div class="speed" id="speedButtons" aria-label="전투 속도"><button data-speed="1">×1</button><button class="on" data-speed="2">×2</button><button data-speed="4">×4</button></div><button class="btn small flat" id="soundBtn" title="효과음 켜기/끄기">소리 켬</button><button class="btn small flat" id="helpBtn">조작법</button><button class="btn small flat" id="restartBtn">새 게임</button></div></header>
-<main class="layout"><aside class="side left"><section class="panel"><div class="panelhead">시너지 <small id="traitCount">0 활성</small></div><div class="sbody" id="traits"></div></section><section class="panel"><div class="panelhead">감독 전술</div><div class="sbody" id="coachList"></div></section><section class="panel"><div class="panelhead">장비 <small>끌어서 장착</small></div><div class="sbody"><div id="inventory" class="inventory"></div><div class="unit-stat-note">장비는 선수 1명당 최대 2개.</div></div></section></aside>
+<main class="layout"><aside class="side left" aria-label="장비 및 시너지">
+<section class="panel gear-rail" aria-label="보유 장비"><div class="rail-head" title="보유 장비 · 선수를 선택한 후 클릭하거나 직접 끌어서 장착"><span>장비</span><small id="gearCount">0</small></div><div id="inventory" class="inventory" aria-label="장비 슬롯"></div></section>
+<section class="panel trait-rail" aria-label="전장 시너지"><div class="rail-head"><span>시너지</span><small id="traitCount">0 활성</small></div><div id="traits"></div></section>
+<section class="panel coach-rail" id="coachRail" hidden><div class="rail-head"><span>감독 전술</span></div><div class="coach-list" id="coachList"></div></section>
+</aside>
 <div class="center">
-<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="arena/rkbo-field-mark.svg" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="board-capacity" id="boardWatermark" role="status" aria-live="polite"><span id="ownCount">0/1</span></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
+<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="../assets/rkbo-logo-hd.webp" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="board-capacity" id="boardWatermark" role="status" aria-live="polite"><span id="ownCount">0/1</span></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
 <div class="command-deck"><section class="panel bench"><div class="bench-head"><span><b>벤치</b> <span id="benchCount"></span><span id="benchWarning" class="bench-warning" hidden> · 만석</span></span><button id="sellBtn" class="btn small danger" title="선택한 선수 판매 (E) 또는 선수 드래그" disabled>선택 선수 판매</button></div><div class="bench-grid" id="benchGrid"></div></section>
 <section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">2</span><span id="interestMeter" class="interest-meter" aria-label="예상 이자"><b id="interestValue">+0</b><span id="interestPips" aria-hidden="true"></span></span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
 <div class="shop-deck"><div class="shop-controls"><div class="xpwrap"><span class="xptext" id="levelText">Lv. 1</span><div class="progressbar"><span id="xpBar"></span></div><span class="xptext" id="xpText">0/2</span></div><button class="btn" id="xpBtn" title="경험치 구매 (F)">＋ 경험치 · 4G</button><button class="btn gold" id="rollBtn" title="새로고침 (D/R)">↻ 새로고침 · 2G</button></div><div class="shop-grid" id="shop"></div></div>
@@ -1020,5 +1119,5 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 <script src="portrait-frame.js?v=2"></script>
 <script src="skills.js?v=1"></script>
 <script src="league-stages.js?v=1"></script>
-<script src="game.js?v=ballpark-hud-3"></script>
+<script src="game.js?v=stadium-rails-4"></script>
 </body></html>

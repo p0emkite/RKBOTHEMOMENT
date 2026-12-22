@@ -288,3 +288,22 @@ run('move(s.units.find(u=>u.id===hudQ.id).uid,"bench:1")');
 assert.equal(elements.get('ownCount').textContent,'1/3');
 assert.equal(elements.get('traitCount').textContent,'0 활성');
 console.log('PASS: field capacity open/full, phase visibility, distinct on-field synergy counts, active-first sorting, bench transfer.');
+
+// Gear rail is ten visual positions, not a gameplay limit; duplicate stacks
+// dereference the original inventory index and retain the existing equip rules.
+run('beginGame();s.inventory=["bat","glove","bat","spike","bat"];s.units=[newUnit(PLAYERS[0],"board:0")];render()');
+assert.equal(elements.get('gearCount').textContent,5);
+assert.equal((elements.get('inventory').innerHTML.match(/class="item"/g)||[]).length,3);
+assert.equal((elements.get('inventory').innerHTML.match(/class="gear-empty"/g)||[]).length,7);
+assert.match(elements.get('inventory').innerHTML,/data-item="0" data-gear-id="bat"[\s\S]*?<span class="gear-stack">3<\/span>/);
+assert(elements.get('coachRail').hidden);
+run('s.selected=s.units[0].uid;equip(0)');
+assert.equal(run('s.inventory.length'),4);
+assert.equal(run('s.units[0].items[0]'),'bat');
+assert.match(elements.get('inventory').innerHTML,/data-item="1" data-gear-id="bat"[\s\S]*?<span class="gear-stack">2<\/span>/);
+run('s.inventory=Array(14).fill("bat");s.coaches=["def"];render()');
+assert.equal(elements.get('gearCount').textContent,14);
+assert.match(elements.get('inventory').innerHTML,/class="gear-stack">14<\/span>/);
+assert.equal((elements.get('inventory').innerHTML.match(/class="gear-empty"/g)||[]).length,9);
+assert(!elements.get('coachRail').hidden);
+console.log('PASS: vertical gear rail, 10 slots, stacked quantities, correct equip indices, unlimited inventory, coach rail visibility.');

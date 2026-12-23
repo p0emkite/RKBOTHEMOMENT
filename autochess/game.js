@@ -45,14 +45,14 @@ const SHOP_ODDS={1:[100,0,0,0,0],2:[100,0,0,0,0],3:[67,28,5,0,0],4:[46,35,17,2,0
 let s, frameId=0, lastTs=0, combat=null, toastTimer, audioCtx=null, soundOn=true, imageCache=new Map(), logs=[],scoutId=null,scoutPinned=false,detailUid=null,hoverTrait=null,dragUid=null,promoted=new Map(),fusionRuns=[],fusionRaf=0,fusionHidden=new Set(),fusionSerial=0;
 function esc(str){return String(str??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function photoURL(p,branch=false){if(p.neutral)return './neutral/'+p.typeKey+'.png';const e=imageMetadata[p.id];if(e?.path){const stored=window.RKBOData.assetURL(e.path,e.commit,e.rev);if(stored)return stored;return 'https://raw.githubusercontent.com/p0emkite/RKBOTHEMOMENT/'+(/^[a-f0-9]{40}$/i.test(e.commit||'')?e.commit:'main')+'/'+e.path.split('/').map(encodeURIComponent).join('/')}if(!p.image)return '';if(EMBED[p.id])return EMBED[p.id];return (branch?'https://raw.githubusercontent.com/p0emkite/RKBOTHEMOMENT/'+(p.imageCommit||'main')+'/':'../')+p.image.split('/').map(encodeURIComponent).join('/')}
-function photoHTML(p,shop=false){let url=photoURL(p);return `<span class="fback">${esc(p.name.slice(0,4))}</span>${url?`<img alt="" draggable="false" loading="eager" ${shop?'crossorigin="anonymous" data-card-portrait onload="window.RKBOPortrait.fit(this)" ':''}src="${esc(url)}" onerror="if(this.hasAttribute('crossorigin')){this.removeAttribute('crossorigin');this.src=this.src;return}this.onerror=null;this.style.display='none'">`:''}`}
+function photoHTML(p,shop=false){let url=photoURL(p);return `<span class="fback">${esc(p.name.slice(0,4))}</span>${url?`<img alt="" draggable="false" loading="eager" ${shop?(url.startsWith('https://')?'crossorigin="anonymous" ':'')+'fetchpriority="high" data-card-portrait onload="window.RKBOPortrait.fit(this)" ':''}src="${esc(url)}" onerror="if(this.hasAttribute('crossorigin')){this.removeAttribute('crossorigin');this.src=this.src;return}this.onerror=null;this.style.display='none'">`:''}`}
 function getImg(p){if(imageCache.has(p.id))return imageCache.get(p.id);let url=photoURL(p);if(!url){imageCache.set(p.id,null);return null}let im=new Image();im.src=url;im.onerror=()=>{if(!EMBED[p.id]&&im.src!==photoURL(p,true)){im.src=photoURL(p,true)}else{imageCache.set(p.id,null)}};imageCache.set(p.id,im);return im}
 function essential(p){let r=p.ratings||{};let get=(key,f=70)=>isNum(r[key])?r[key]:f;return p.type==='투수'?{pow:get('구위'),acc:get('제구'),def:get('피안타 억제'),speed:get('체력'),stamina:get('체력'),eye:get('피홈런 억제')}:{pow:get('파워'),acc:get('정확'),def:get('수비'),speed:get('주루'),stamina:get('수비'),eye:get('선구')}}
 function newUnit(p,slot,star=1){return {uid:uid++,id:p.id,star,slot,items:[]}}
 function unitName(u){return byId[u.id]?.name||'선수'}
 function poolCost(id){let used=s?.units.filter(u=>u.id===id).reduce((sum,u)=>sum+3**(u.star-1),0)||0;return [0,18,15,12,9,7][byId[id].cost]-used}
 function weightedCost(lvl){let a=SHOP_ODDS[lvl]||SHOP_ODDS[3],n=Math.random()*100;for(let i=0;i<a.length;i++){n-=a[i];if(n<0)return i+1}return 1}
-function rollShop(){let list=[];for(let i=0;i<5;i++){let c=weightedCost(s.level);let eligible=COSTPOOL[c].filter(p=>poolCost(p.id)>list.filter(id=>id===p.id).length);if(!eligible.length)eligible=PLAYERS.filter(p=>poolCost(p.id)>0);list.push(rnd(eligible)?.id||null)}s.shop=list;for(let id of list)if(id)getImg(byId[id]);s.lock=false}
+function rollShop(){let list=[];for(let i=0;i<5;i++){let c=weightedCost(s.level);let eligible=COSTPOOL[c].filter(p=>poolCost(p.id)>list.filter(id=>id===p.id).length);if(!eligible.length)eligible=PLAYERS.filter(p=>poolCost(p.id)>0);list.push(rnd(eligible)?.id||null)}s.shop=list;s.lock=false}
 function log(msg,type=''){logs.unshift({msg,type});if(logs.length>35)logs.pop();renderLogs()}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2000)}
 function beep(kind='hit'){if(!soundOn)return;try{if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)()}if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;let params={buy:[640,900,.085,.08,'sine'],hit:[135,48,.065,.023,'triangle'],skill:[480,125,.17,.045,'triangle'],crit:[220,52,.12,.055,'square'],win:[520,880,.22,.06,'sine'],loss:[190,105,.25,.045,'triangle'],click:[300,350,.05,.035,'sine']};let [f1,f2,d,amp,type]=params[kind]||params.hit;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+d+.025)}catch{}}
@@ -323,8 +323,9 @@ function renderGrid(){
  $('grid').innerHTML=cells.join('');$('arena').classList.toggle('battle',s.phase==='battle'||s.phase==='result');$('battleCanvas').classList.toggle('show',s.phase==='battle'||s.phase==='result');
 }
 function renderBench(){$('benchGrid').innerHTML=Array.from({length:MAXBENCH},(_,i)=>{let slot='bench:'+i,u=at(slot);return `<div class="bench-slot ${u?.uid===s.selected?'selected':''}" data-slot="${slot}">${u?tokenHTML(u):`<span class="slotnum">${i+1}</span>`}</div>`}).join('');$('benchCount').textContent=bench().length+'/'+MAXBENCH}
+let lastOffers=[];
 function renderShop(){
- $('shop').innerHTML=s.shop.map((id,i)=>{
+ const shop=$('shop'),offers=s.shop.map((id,i)=>{
   if(!id)return '<div class="offer-shell"><div class="offer bought">영입 완료</div></div>';
   const p=byId[id],o=ownership(id),up=upgradeAfterBuy(id),prog=progression(o),owned=o.total>0,maxed=prog.complete,blocked=purchaseBlock(id);
   const canDrag=!blocked||(blocked==='벤치 만석'&&active().length<deploymentCap());
@@ -336,7 +337,30 @@ function renderShop(){
    <div class="offer-middle"><div class="portrait offer-portrait">${photoHTML(p,true)}</div><div class="offer-traits">${traits}</div>${owned?`<div class="offer-ownership ${cls}"><span>${up?'↑ ':maxed?'◆ ':'● '}${esc(status)}</span>${dots}</div>`:''}</div>
    <div class="offer-footer"><div class="offer-name">${id===favoriteId?'<span class="favorite-mark" title="내 선수">★</span>':''}${esc(p.name)}</div><div class="offer-price" aria-label="${p.cost}골드"><span class="offer-coin" aria-hidden="true">G</span><b>${p.cost}</b></div></div>
   </button><button class="offer-info ${scoutId===id&&scoutPinned?'active':''}" data-scout="${esc(id)}" title="${esc(p.name)} 상세 정보" aria-label="${esc(p.name)} 상세 정보">i</button></div>`;
- }).join('');
+ });
+ // Preserve decoded images and in-flight requests across routine HUD changes.
+ if(shop.children.length!==offers.length){
+  shop.innerHTML=offers.join('');
+ }else{
+  offers.forEach((markup,i)=>{
+   if(lastOffers[i]===markup)return;
+   const old=shop.children[i],template=document.createElement('template');
+   template.innerHTML=markup;
+   const next=template.content.firstElementChild;
+   const img=old.querySelector('img'),candidate=next.querySelector('img');
+   if(!img||!candidate||old.dataset.offerId!==next.dataset.offerId||img.getAttribute('src')!==candidate.getAttribute('src')){
+    old.replaceWith(next);return;
+   }
+   const button=old.querySelector('[data-buy]'),fresh=next.querySelector('[data-buy]');
+   button.className=fresh.className;button.disabled=fresh.disabled;
+   button.title=fresh.title;button.setAttribute('aria-label',fresh.title);
+   button.querySelector('.offer-ownership')?.remove();
+   const badge=fresh.querySelector('.offer-ownership');
+   if(badge)button.querySelector('.offer-middle').append(badge);
+   button.querySelector('.offer-footer').replaceWith(fresh.querySelector('.offer-footer'));
+  });
+ }
+ lastOffers=offers;
 }
 function renderTraits(){
  const d=counts(active()),keys=Object.keys(d).sort((a,b)=>tier(b,d[b])-tier(a,d[a])||d[b]-d[a]||traitName(a).localeCompare(traitName(b),'ko'));

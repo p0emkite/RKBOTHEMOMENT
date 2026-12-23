@@ -1087,6 +1087,53 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 }
 
 
+/* Keep both columns inside the 11.75% grass margin, including at browser zoom. */
+.side.left{
+ --gear-size:clamp(36px,min(3.25vw,6vh),70px);
+ grid-template-columns:calc(var(--gear-size) + 8px) minmax(0,1fr);
+ gap:clamp(4px,.42vw,10px);
+}
+.gear-rail #inventory{max-height:none;overflow:visible;padding:3px;gap:clamp(3px,.45vh,6px)}
+.gear-rail #inventory .item .ic{font-size:calc(var(--gear-size)*.65)}
+.gear-stack{font-size:clamp(11px,.72vw,16px)}
+.side.left .rail-head{min-height:clamp(24px,3vh,36px);font-size:clamp(12px,.88vw,19px)}
+.side.left .rail-head small{font-size:clamp(10px,.66vw,14px)}
+.trait-rail #traits{gap:clamp(4px,.45vh,6px)}
+.trait-rail #traits .trait{
+ grid-template-columns:clamp(24px,2vw,46px) minmax(0,1fr) auto;
+ min-height:var(--gear-size);padding:4px clamp(4px,.34vw,8px);gap:clamp(3px,.34vw,8px)
+}
+.trait-rail #traits .trait .ticon{font-size:clamp(9px,.68vw,15px)}
+.trait-rail #traits .trait .tname{font-size:clamp(13px,.93vw,20px)}
+.trait-rail #traits .trait-step{font-size:clamp(11px,.7vw,15px)}
+.trait-rail #traits .trait-live-count{font-size:clamp(15px,1.03vw,23px)}
+.trait-rail #traits .emptyhint{font-size:clamp(12px,.8vw,17px);padding:10px;word-break:keep-all;color:#cee1d6}
+@media(min-width:851px){
+ .side.left{z-index:10;width:calc(11.75vw - 8px);top:clamp(66px,12vh,155px);max-height:calc(100% - clamp(66px,12vh,155px) - 8px)}
+ .trait-rail #traits{max-height:calc(85dvh - 46px)}
+ .arena-bottom{left:12vw}
+}
+@media(min-width:851px) and (max-width:1450px){
+ .trait-rail #traits .trait{grid-template-columns:minmax(0,1fr) auto;padding:4px 3px;gap:2px}
+ .trait-rail #traits .trait .ticon{display:none}
+ .trait-rail #traits .trait-divider{display:none}
+ .trait-rail #traits .trait-ladder{gap:4px}
+}
+@media(min-width:851px) and (max-width:1100px){
+ .side.left{--gear-size:32px;gap:3px}
+ .trait-rail #traits .trait{grid-template-columns:1fr;position:relative;padding:4px 2px}
+ .trait-rail #traits .trait-live-count{position:absolute;bottom:3px;right:2px;font-size:12px}
+ .trait-rail #traits .trait-live-count small,.trait-rail .rail-head small{display:none!important}
+ .trait-rail #traits .trait .tname{font-size:12px}
+ .trait-rail #traits .trait-step{font-size:9px}
+ .trait-rail #traits .trait-ladder{gap:2px}
+}
+@media(max-width:850px){
+ .side.left{--gear-size:46px}
+ .trait-rail #traits .trait{grid-template-columns:35px minmax(0,1fr) auto;gap:8px;padding-inline:8px}
+ .trait-rail #traits .trait .tname{font-size:15px}
+}
+
 /* Distinct field territories and an original RKBO player card inspector. */
 .field-zones{position:absolute;z-index:3;pointer-events:none;user-select:none}
 .zone-divider{position:absolute;inset:0;background:linear-gradient(90deg,#f7d0a8,#f9e9c1 42%,#d6eed1 58%,#bdecc5);clip-path:var(--division-path);filter:drop-shadow(0 2px 3px #07180b);opacity:.94}

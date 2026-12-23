@@ -63,7 +63,7 @@ function closeGame(){
 }
 function openGame(){
  if(dialog.open)return;
- dialog.showModal();if(!frame.hasAttribute('src'))frame.src='./autochess/index.html?v=stadium-rails-4';syncAccess();q('rac-close').focus();
+ dialog.showModal();if(!frame.hasAttribute('src'))frame.src='./autochess/index.html?v=territory-inspect-1';syncAccess();q('rac-close').focus();
 }
 function creatorConnected(){syncAccess()}
 function init(){

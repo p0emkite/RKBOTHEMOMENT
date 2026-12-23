@@ -1,0 +1,12 @@
+.bgm-mount{position:relative;display:inline-flex;flex:none;align-items:center;font:inherit;z-index:15}
+.bgm-trigger{font:inherit;display:flex;gap:4px;align-items:center;white-space:nowrap;padding:6px 9px;border:1px solid #76938a75;border-radius:6px;background:#142d2de8;color:#c7d9d4;cursor:pointer;font-size:11px;font-weight:780;line-height:1.4}
+.bgm-trigger.is-playing{border-color:#8bcaa3;color:#bdedc9}.bgm-trigger.is-off{color:#a5acaf}
+.bgm-popover{position:absolute;z-index:9000;right:0;top:calc(100% + 7px);width:240px;max-width:85vw;border:1px solid #719087;border-radius:10px;background:#102724;color:#edf5ee;box-shadow:0 9px 30px #0009;padding:12px;display:grid;gap:9px;line-height:1.4;text-align:left;letter-spacing:0}
+.bgm-popover[hidden]{display:none!important}
+.bgm-title{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:850}.bgm-title small{color:#aabfb6;font-size:10px}
+.bgm-track{font-size:12px;font-weight:750;overflow-wrap:anywhere;min-height:22px;color:#d9edcb}
+.bgm-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bgm-actions button{font:inherit;color:#e7f2e5;background:#24473d;border:1px solid #93b4a479;border-radius:5px;min-height:31px;cursor:pointer;font-size:11px;font-weight:750}
+.bgm-actions button:hover{background:#38594d}
+.bgm-volume{display:flex;align-items:center;gap:8px;font-size:11px}.bgm-volume input{min-width:0;flex:1;accent-color:#8fcda4}.bgm-volume output{min-width:31px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:650px){.bgm-trigger{font-size:12px;padding:4px 6px}.bgm-trigger span{display:none}.bgm-popover{position:fixed;top:58px;right:8px;z-index:9000}}

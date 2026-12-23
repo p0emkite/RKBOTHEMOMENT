@@ -48,10 +48,20 @@ run('buy(0);move(s.units[0].uid,"board:27");move(s.units[0].uid,"board:28")');as
 run('s.selected=s.units[0].uid;render()');
 assert.equal((elements.get('grid').innerHTML.match(/range-origin/g)||[]).length,1);
 assert.equal((elements.get('grid').innerHTML.match(/in-range/g)||[]).length,run('BOARD.rangeCells(55,ABILITIES.RANGES[byId[s.units[0].id].role]).length'));
-assert(elements.get('detail').innerHTML.includes('기본 공격 사거리'));assert(elements.get('detail').innerHTML.includes('skill-panel'));
+assert(elements.get('detailPanel').hidden);assert(!elements.get('rankPanel').hidden);
+run('setScout(s.shop.find(Boolean),false)');assert(elements.get('detailPanel').hidden);
+run('inspectUnit(s.units[0].uid)');assert(!elements.get('detailPanel').hidden);assert(elements.get('rankPanel').hidden);
+assert(elements.get('detail').innerHTML.includes('기본 공격 사거리'));assert(elements.get('detail').innerHTML.includes('skill-panel'));assert(elements.get('detail').innerHTML.includes('inspectHp'));assert(elements.get('detail').innerHTML.includes('inspect-gear'));
+run('closeInspector()');assert(elements.get('detailPanel').hidden);assert(!elements.get('rankPanel').hidden);
+run('setScout(s.shop.find(Boolean),true)');assert(!elements.get('detailPanel').hidden);assert(elements.get('detail').innerHTML.includes('scout-traits'));
+run('closeInspector();inspectUnit(s.units[0].uid)');
 
 t+=30000;run('pollPhase()');assert.equal(run('s.phase'),'battle');assert.equal(run('combat.fighters.filter(f=>f.side===0).length'),1);assert(run('combat.fighters.some(f=>f.side===0&&f.x===BOARD.center(55).x&&f.y===BOARD.center(55).y)'));
-// Resolve the next real neutral battle and continue into the third training fight.
+run('combat.fighters.find(f=>f.side===0).hp=123;combat.fighters.find(f=>f.side===0).mana=47;updateBattleHUD()');
+assert(elements.get('inspectHp').textContent.startsWith('123 /'));assert.equal(elements.get('inspectEnergy').textContent,'47 / 100');
+run('closeInspector()');
+console.log('PASS: rank-only default including hover, explicit inspection, shop preview, live combat vitals and close');
+ // Resolve the next real neutral battle and continue into the third training fight.
 for(let i=0;i<700&&!run('combat.ended');i++){t+=50;run('tick(.05)')}
 assert(run('combat.ended'));run('endCombat()');t+=5000;run('pollPhase()');
 assert.equal(run('roundLabel()'),'1-4');assert.equal(run('s.level'),3);assert.equal(run('s.phase'),'prep');assert.equal(run('s.coaches.length'),0);

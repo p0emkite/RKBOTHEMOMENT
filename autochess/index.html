@@ -1190,18 +1190,53 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 @media(min-width:851px){.side.right[data-view="detail"]{width:clamp(220px,16vw,320px);top:clamp(64px,10vh,108px);max-height:calc(100% - clamp(76px,11vh,120px));padding-bottom:8px;z-index:11}.side.right .player-inspector{backdrop-filter:blur(9px)}}
 @media(max-width:850px){.side.right{display:block;width:100%}.side.right[data-view="detail"]{position:fixed;inset:auto 8px 8px auto;width:min(310px,calc(100vw - 16px));max-height:76dvh;z-index:28;overflow:auto;box-shadow:0 6px 30px #000a;border-radius:12px}.inspect-hero{height:128px}.zone-caption{font-size:9px;padding:3px 5px}}
 
+#openGuide{color:#ffe4a3;background:#102d25e8;border:1px solid #caa87291;font-size:clamp(10px,.73vw,14px);padding:3px 1px;width:100%;margin-bottom:4px;border-radius:5px}
+#dugout{width:min(770px,95vw);max-height:85dvh;padding:0;background:#0c2020;color:#ecf6ee;border:1px solid #76988b;border-radius:14px;box-shadow:0 18px 60px #000a}
+#dugout::backdrop{background:#03100f94}
+#dugout header,.metric-tabs,.gear-filter{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#dugout header{padding:12px;background:#163733;border-bottom:1px solid #87b8a644}
+#dugout button,.metric-tabs button{color:#c8ddd2;background:#132d29;border:1px solid #698e8066;font-size:13px;padding:7px 10px;border-radius:6px}
+#dugout button.chosen,.metric-tabs button.chosen,#dugout button:hover{background:#345b48;color:#fbedba;border-color:#d7c28f}
+#guideClose{margin-left:auto}
+#guideBody{padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px;max-height:66dvh;overflow-y:auto;overscroll-behavior:contain}
+#guideBody article{display:grid;align-content:start;gap:4px;border:1px solid #6ba88838;border-left:3px solid var(--rarity,#8dbea3);background:#162e2b;padding:12px;border-radius:6px;font-size:12px;color:#b6cdc4;line-height:1.5;word-break:keep-all}
+#guideBody article b{font-size:15px;color:var(--rarity,#f4dfaf)}
+#guideBody article small{font-size:11px}
+.gear-filter,#guideBody .metrics,#guideBody .metric-tabs{grid-column:1/-1}
+#guideBody .rc-rank{font-size:14px;min-height:32px;grid-template-columns:30% 1fr 62px}
+[data-grade="0"]{--rarity:#cedbe4}[data-grade="1"]{--rarity:#f4ce76}[data-grade="2"]{--rarity:#8aeaff}
+.choices .choice[data-grade]{border:1px solid var(--rarity);border-top-width:4px;background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--rarity) 20%,#122524),#0f2123 85%);padding:18px;word-break:keep-all}
+.choices .choice[data-grade] strong,.choices .choice[data-grade] .emoji,.coach-rail .coach-active[data-grade] b{color:var(--rarity)}
+.choices .choice:hover{box-shadow:0 0 18px #7febbd38;transform:translateY(-3px)}
+.inspect-gear{grid-template-columns:repeat(3,minmax(0,1fr))}
+.inspect-item small{word-break:keep-all}
+.drag-preview:has(.drag-item-icon) b{white-space:normal;line-height:1.45;word-break:keep-all;text-align:center}
+.rc-ranks .metric-tabs{gap:2px;flex-wrap:nowrap;margin-bottom:4px}
+.rc-ranks .metric-tabs button{flex:1;padding:4px 1px;font-size:clamp(9px,.72vw,12px);white-space:nowrap}
+.rc-ranks .metrics{max-height:65px;overflow:auto}
+.rc-ranks .rc-rank{grid-template-columns:39% 1fr 38px;min-height:19px}
+.metrics[data-metric="damageTaken"] i:before{background:#fb9879}
+.metrics[data-metric="healingDone"] i:before{background:#76edb2}
+#spotlight{position:absolute;top:15%;left:50%;transform:translateX(-50%);pointer-events:none;display:none;z-index:7;width:min(380px,65vw);align-items:center;gap:12px;overflow:hidden;border-block:1px solid var(--accent);background:linear-gradient(105deg,#091c1b00,#091c1b 19%,#102826ed 78%,#091c1b00);text-shadow:0 2px 4px #000}
+#spotlight.flash{display:flex;animation:showStar 1.15s both}
+#spotlight div{width:31%;height:clamp(60px,10vh,100px);position:relative}
+#spotlight img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom}
+#spotlight b{display:block;color:#ffdf96;font-size:clamp(14px,1.55vw,26px);letter-spacing:-.04em}
+#spotlight small{font-weight:850;color:#ebffed;letter-spacing:.07em;font-size:11px}
+@keyframes showStar{0%{opacity:0;translate:-20%}16%,72%{opacity:1;translate:0}100%{opacity:0;translate:16%}}
+@media(max-width:650px){.choices .choice[data-grade]{min-height:70px;padding:9px}.rc-ranks .metric-tabs{flex-wrap:wrap}.rc-ranks .metric-tabs button{font-size:9px}.rc-ranks .rc-rank{grid-template-columns:43% 1fr 29px;font-size:9px}#dugout button{font-size:11px;padding:6px}}
 </style><link rel="stylesheet" href="../rkbo-bgm.css?v=1"></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="mark"><img src="../assets/rkbo-logo-hd.webp" alt="RKBO"></div><div class="wordmark">RKBO AUTO CHESS<small>60차 시즌 · 아레나 리그</small></div></div>
 <section class="stagebar" aria-label="라운드 진행"><div class="stage-block"><span class="stage-id" id="stageID">ROUND 1-2</span><span class="phasebadge" id="phaseBadge">배치 단계</span></div><div id="roundTimeline" class="round-timeline" aria-label="라운드 일정"></div><div class="phase-clock" id="phaseClock" data-phase="prep"><div class="phase-clock-label" id="stageTime">준비 중</div><div class="phase-clock-readout"><span id="phaseClockValue">35</span><small>초</small></div><div class="phase-progress"><i id="phaseProgress"></i></div></div></section>
 <div class="topmeta"><span class="pill season" id="poolBadge">60차 · 선수 풀 로딩</span><div class="speed" id="speedButtons" aria-label="전투 속도"><button data-speed="1">×1</button><button class="on" data-speed="2">×2</button><button data-speed="4">×4</button></div><span id="rkboBgmMount" class="bgm-mount"></span><button class="btn small flat" id="soundBtn" title="효과음 켜기/끄기">소리 켬</button><button class="btn small flat" id="helpBtn">조작법</button><button class="btn small flat" id="restartBtn">새 게임</button></div></header>
 <main class="layout"><aside class="side left" aria-label="장비 및 시너지">
-<section class="panel gear-rail" aria-label="보유 장비"><div class="rail-head" title="보유 장비 · 선수를 선택한 후 클릭하거나 직접 끌어서 장착"><span>장비</span><small id="gearCount">0</small></div><div id="inventory" class="inventory" aria-label="장비 슬롯"></div></section>
+<section class="panel gear-rail" aria-label="보유 장비"><div class="rail-head" title="보유 장비 · 선수를 선택한 후 클릭하거나 직접 끌어서 장착"><span>장비</span><small id="gearCount">0</small></div><button type="button" id="openGuide" title="장비 조합표 · 증강체 · 지난 전투">조합표</button><div id="inventory" class="inventory" aria-label="장비 슬롯"></div></section>
 <section class="panel trait-rail" aria-label="전장 시너지"><div class="rail-head"><span>시너지</span><small id="traitCount">0 활성</small></div><div id="traits"></div></section>
 <section class="panel coach-rail" id="coachRail" hidden><div class="rail-head"><span>감독 전술</span></div><div class="coach-list" id="coachList"></div></section>
 </aside>
 <div class="center">
-<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="../assets/rkbo-logo-hd.webp" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="board-capacity" id="boardWatermark" role="status" aria-live="polite"><span id="ownCount">0/1</span></div><div class="field-zones" id="fieldZones" aria-hidden="true"><div class="zone-caption enemy">상대 진영</div><div class="zone-divider"></div><div class="zone-caption own">내 진영</div></div><div class="grid" id="grid"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
+<section class="panel arena-wrap"><div class="arena-top"><span id="enemyLabel">상대 감독</span><div class="battleMeter" id="battleMeter" hidden role="status" aria-label="아군과 상대의 남은 총 체력 및 생존자 수"><span class="bmtrack"><span id="mineMeter"></span></span><b id="battleAlive" class="bmalive">0 : 0</b><span class="bmtrack enemy"><span id="rivalMeter"></span></span><span class="bmclock" id="battleClock">32</span></div><span id="enemyStrength">상대 전력</span></div><div class="arena" id="arena"><div class="field" aria-hidden="true"><img class="park-logo" src="../assets/rkbo-logo-hd.webp" alt="" draggable="false"></div><div class="stadium-trim" aria-hidden="true"></div><div class="pitch-center" aria-hidden="true"><b>R</b></div><i class="field-base first" aria-hidden="true"></i><i class="field-base third" aria-hidden="true"></i><div class="board-capacity" id="boardWatermark" role="status" aria-live="polite"><span id="ownCount">0/1</span></div><div class="field-zones" id="fieldZones" aria-hidden="true"><div class="zone-caption enemy">상대 진영</div><div class="zone-divider"></div><div class="zone-caption own">내 진영</div></div><div class="grid" id="grid"></div><div id="spotlight"></div><canvas id="battleCanvas" class="canvas" width="960" height="660"></canvas><div class="resultbox" id="resultbox"></div></div><div class="arena-bottom"><span id="boardHint">선수를 클릭하거나 드래그해 배치</span><span id="ownPower">전력 0</span></div></section>
 <div class="command-deck"><section class="panel bench"><div class="bench-head"><span><b>벤치</b> <span id="benchCount"></span><span id="benchWarning" class="bench-warning" hidden> · 만석</span></span><button id="sellBtn" class="btn small danger" title="선택한 선수 판매 (E) 또는 선수 드래그" disabled>선택 선수 판매</button></div><div class="bench-grid" id="benchGrid"></div></section>
 <section class="panel shop-panel"><div class="shophead"><div class="shop-odds" id="shopOdds" aria-label="레벨별 상점 확률"></div><div class="shop-money" aria-label="보유 골드"><span class="coin" aria-hidden="true">G</span><span class="goldnum" id="gold">2</span><span id="interestMeter" class="interest-meter" aria-label="예상 이자"><b id="interestValue">+0</b><span id="interestPips" aria-hidden="true"></span></span></div><div class="shop-tools"><span class="income" id="income">다음 라운드 수입</span><button class="btn small flat" id="lockBtn" title="다음 라운드까지 상점 유지">상점 고정</button></div><span class="muted" id="poolText" hidden>60차 선수단</span></div>
 <div class="shop-deck"><div class="shop-controls"><div class="xpwrap"><span class="xptext" id="levelText">Lv. 1</span><div class="progressbar"><span id="xpBar"></span></div><span class="xptext" id="xpText">0/2</span></div><button class="btn" id="xpBtn" title="경험치 구매 (F)">＋ 경험치 · 4G</button><button class="btn gold" id="rollBtn" title="새로고침 (D/R)">↻ 새로고침 · 2G</button></div><div class="shop-grid" id="shop"></div></div>
@@ -1214,6 +1249,7 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 <div class="favorite-count" id="favoriteCount" aria-live="polite"></div><div class="favorite-list" id="favoriteList" aria-label="선수 후보"></div>
 <footer class="favorite-footer"><div id="favoriteCurrent" class="favorite-current" aria-live="polite"></div><div class="favorite-actions"><button class="btn flat" id="favoriteCancel" type="button" hidden>취소</button><button class="btn primary" id="favoriteStart" type="button" disabled>선택하고 경기 시작</button></div></footer>
 </div></dialog>
+<dialog id="dugout" aria-label="감독 수첩"><header><button data-guide="gear">장비 조합표</button><button data-guide="perks">증강체</button><button data-guide="report">지난 전투</button><button id="guideClose" aria-label="닫기">×</button></header><div id="guideBody"></div></dialog>
 <script src="roster.js?v=rotation-1"></script>
 <script src="players.js?v=60"></script>
 <script src="../rkbo-online-config.js?v=google-admin-1"></script>
@@ -1224,5 +1260,5 @@ body{background:radial-gradient(ellipse at 50% 23%,#213b32 0,#0a1519 57%,#080f14
 <script src="skills.js?v=1"></script>
 <script src="league-stages.js?v=1"></script>
 <script src="../rkbo-bgm.js?v=1"></script>
-<script src="game.js?v=shop-speed-1"></script>
+<script src="game.js?v=dugout-1"></script>
 </body></html>

@@ -170,11 +170,11 @@ pointer('buy',null,2,targetSlot('board:9'),'shop');
 assert.equal(run('s.gold'),48);assert(run('s.shop[2]!==null'));
 pointer('buy',null,2,targetSlot('board:10'),'shop');
 assert.equal(run('s.gold'),47);assert.equal(run('s.units.length'),1);assert.equal(run('s.units[0].star'),2);assert.equal(run('s.units[0].slot'),'board:9');
-// Drag equipment without selecting a player, then to a benched player; third item blocked.
-run('s.inventory=[ITEMS[0].id,ITEMS[1].id,ITEMS[2].id,ITEMS[3].id];s.selected=null;s.units.push(newUnit(PLAYERS[2],"bench:2"));render()');
+// Drag equipment without selecting a player, then to a benched player; auto-combine then fill next slot.
+run('s.inventory=[ITEMS[0].id,ITEMS[1].id,ITEMS[2].id,ITEMS[3].id,ITEMS[4].id];s.selected=null;s.units.push(newUnit(PLAYERS[2],"bench:2"));render()');
 pointer('item',null,0,targetSlot('board:9'),'inventory','touch');
 pointer('item',null,0,targetSlot('board:9'),'inventory');
-assert.equal(run('at("board:9").items.length'),2);assert.equal(run('s.inventory.length'),2);
+assert.equal(run('at("board:9").items.length'),1);assert.equal(run('s.inventory.length'),3);
 pointer('item',null,0,targetSlot('board:9'),'inventory');
 assert.equal(run('s.inventory.length'),2);
 pointer('item',null,0,targetSlot('bench:2'),'inventory');
@@ -317,3 +317,28 @@ assert.match(elements.get('inventory').innerHTML,/class="gear-stack">14<\/span>/
 assert.equal((elements.get('inventory').innerHTML.match(/class="gear-empty"/g)||[]).length,9);
 assert(!elements.get('coachRail').hidden);
 console.log('PASS: vertical gear rail, 10 slots, stacked quantities, correct equip indices, unlimited inventory, coach rail visibility.');
+run('beginGame()');
+assert.equal(run('ITEMS.length'),8);
+assert.equal(run('new Set(completed.map(i=>i.id)).size'),36);
+assert.equal(run('new Set(COACHES.map(i=>i.name)).size'),60);
+for(let i=0;i<3;i++)assert.equal(run('COACHES.filter(c=>c.grade==='+i+').length'),20);
+run(`for(const a of ITEMS)for(const b of ITEMS){
+ const u=newUnit(PLAYERS[0],'board:1');s.units=[u];s.inventory=[a.id,b.id];
+ equip(0,u.uid);equip(0,u.uid);
+ if(u.items.length!==1||u.items[0]!==recipeKey(b.id,a.id)||s.inventory.length)throw Error('combine');
+ const st=stats(u,[u],0);if(!Object.values(st).every(Number.isFinite))throw Error('stat');
+}`);
+run('s.units[0].items=["bat+bat","glove+glove","helmet"];s.inventory=["helmet","bat"]');
+assert(run('equip(0,s.units[0].uid)'));assert(!run('equip(0,s.units[0].uid)'));assert.equal(run('s.inventory.length'),1);
+run(`for(const c of COACHES){
+ s.coaches=[c.id];s.units=[newUnit(PLAYERS[0],'bench:0')];applyReward(c,true);applyReward(c,false);
+ const st=stats(s.units[0],s.units,0);if(!Object.values(st).every(Number.isFinite))throw Error(c.name);
+}`);
+run('s.coaches=[COACHES.find(c=>c.reward?.rich).id]');assert.equal(run('interestFor(115)'),10);
+run(`beginGame();s.units=[newUnit(PLAYERS[0],'board:2'),newUnit(PLAYERS[1],'board:3')];
+ s.units[0].items=['helmet+helmet'];s.units[1].items=['bat+glove','bat+spike','rosin+rosin'];startFight();
+ {const [a,b]=combat.fighters;b.hp=1;doDamage(b,a,100000);
+ if(!a.alive||!a.revived||b.hp<=1||a.damageTaken!==b.damageDone||currentAttackSpeed(b)<=b.st.as)throw Error('combat procs');
+ doDamage(b,a,100000);if(a.alive)throw Error('second revive')}
+`);
+console.log('PASS: 64 component orders, 36 recipes, full-slot combine, 60 perks, revival, lifesteal, stacking and damage metrics');

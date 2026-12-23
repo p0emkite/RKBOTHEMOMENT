@@ -52,11 +52,11 @@
 <link rel="stylesheet" href="./rkbo-league.css?v=league-roulettefix-20261027" />
 <link rel="stylesheet" href="./rkbo-pack-cinematic-ultra.css?v=rtm-20261104-alpha-hdback-v3" />
 <link rel="stylesheet" href="./rkbo-autochess.css?v=20261222-1" />
-<style>#admin-open[hidden],#admin-controls[hidden],#admin-drawer[hidden],#rac-manage[hidden]{display:none!important}</style><link rel="stylesheet" href="./rkbo-bgm.css?v=1">
+<style>#admin-open[hidden],#admin-controls[hidden],#admin-drawer[hidden],#rac-manage[hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="site">
-<header class="nav"><a href="#" class="brand" aria-label="RTM | RKBO THE MOMENT 첫 화면"><img class="archive-brand-logo" src="./assets/rkbo-archive-logo.webp" alt="RKBO 리그 로고"><span class="brand-sub">RTM | RKBO THE MOMENT</span></a><div class="nav-right"><span id="rkboBgmMount" class="bgm-mount"></span></div></header>
+<header class="nav"><a href="#" class="brand" aria-label="RTM | RKBO THE MOMENT 첫 화면"><img class="archive-brand-logo" src="./assets/rkbo-archive-logo.webp" alt="RKBO 리그 로고"><span class="brand-sub">RTM | RKBO THE MOMENT</span></a><div class="nav-right"></div></header>
 <section class="hero"><div><div class="season-picker-row"><label for="season-select" class="season-select-label">시즌 선택</label><select id="season-select" class="season-select" aria-label="시즌 선택"><option value="60">60차 시즌</option></select><span id="season-loading" class="season-loading" aria-live="polite"></span></div><h1><span id="hero-season-number">60</span>차 시즌,<br><em>기록이 카드가 되다.</em></h1></div><div class="hero-right"><div class="giant60" id="hero-background-season">60</div><div class="hero-emblem" data-season="60"></div></div></section>
 <section class="stats-head" aria-label="시즌 개요"><div class="kpi"><div class="number" id="all-count">211</div><div class="label">시즌 선수 카드</div></div><div class="kpi"><div class="number" id="bat-count">105</div><div class="label">타자 카드</div></div><div class="kpi"><div class="number" id="pit-count">106</div><div class="label">투수 카드</div></div><div class="kpi"><div class="number" id="fav-count">0</div><div class="label">전체 차수 관심 카드 ★</div></div></section>
 <hr class="divider">
@@ -304,7 +304,6 @@ paintActiveSeason();loadSeasonManifest().catch(error=>{q('season-loading').textC
 <script src="./rkbo-league.js?v=google-admin-1"></script>
 <script src="./autochess/roster.js?v=rotation-1"></script>
 <script src="./autochess/players.js?v=60"></script>
-<script src="./rkbo-bgm.js?v=1"></script>
 <script src="./rkbo-autochess.js?v=territory-inspect-1"></script>
 </body>
 </html>
